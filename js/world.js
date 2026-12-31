@@ -1,6 +1,6 @@
 // The island: heights, roads, railway, town, airfield, mountain, frozen lake, and everything solid in it.
 // Directions: +x east, +z south. A heading of `yaw` faces (sin yaw, cos yaw); its right-hand side is (-cos yaw, sin yaw).
-import { THREE, Builder, PAL, matG, matS as mat, matSDS as matDS, matLayer, snowable, cover, season, sign, clamp, lerp, sstep, rng } from './core.js';
+import { THREE, Builder, PAL, matG, matS as mat, matSDS as matDS, matLayer, snowable, cover, season, sign, clamp, lerp, sstep, rng, dark } from './core.js';
 
 export const SEA = 2, BASE = 8, HALF = 1600, CELL = 10, N = 321;
 export const MT = { x: 150, z: -1000 }, LAKE = { x: 750, z: -760, r: 130 }, FIELD = { x: 912, z: 335, r: 95 }, STRIP = { x: -900, z: 0, hw: 16, hl: 330 };
@@ -154,7 +154,7 @@ export function heightAt(x, z) {
 
 { // Thunder Run is cut into the mountainside as a wide, shallow trough
   const R = 58, done = new Map(); thunder.P.forEach((p, n) => { const ci = Math.round((p.x + HALF) / CELL), cj = Math.round((p.z + HALF) / CELL), k0 = Math.ceil(R / CELL); for (let j = cj - k0; j <= cj + k0; j++) for (let i = ci - k0; i <= ci + k0; i++) { const d = Math.hypot(i * CELL - HALF - p.x, j * CELL - HALF - p.z), k = j * N + i; if (d < R && d < (done.get(k)?.d ?? 1e9)) done.set(k, { d, n, x: i * CELL - HALF, z: j * CELL - HALF }); } });
-  for (const [k, q] of done) { const rd = mountainRoad.nearest(q.x, q.z).d; H[k] = lerp(H[k], thunder.P[q.n].y + 4.2 * Math.pow(clamp(q.d / 26), 2.2) * sstep(16, 42, rd), (1 - sstep(25, R, q.d)) * (rd < 12 ? 0 : 1)); }
+  for (const [k, q] of done) { const rd = mountainRoad.nearest(q.x, q.z).d; H[k] = lerp(H[k], thunder.P[q.n].y + 4.2 * Math.pow(clamp(q.d / 26), 2.2) * sstep(16, 42, rd), (1 - sstep(25, R, q.d)) * sstep(15.5, 25, rd)); }
 }
 
 { // greens and tees are levelled and gently tilted, ponds are dug out, and the mini putt gets a flat pad
@@ -527,7 +527,7 @@ function forest() {
 }
 
 export let sky, sea, clouds; export const grey = { value: 0 }; // how far the sky has clouded over
-const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }); skyM.onBeforeCompile = s => { s.uniforms.uGrey = grey; s.fragmentShader = 'uniform float uGrey;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.94),uGrey);'); };
+const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }); skyM.onBeforeCompile = s => { s.uniforms.uGrey = grey; s.uniforms.uDark = dark; s.fragmentShader = 'uniform float uGrey,uDark;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.94),uGrey);\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.10,.115,.24)+vec3(.012,.016,.05),uDark);'); };
 function atmosphere() {
   const g = new THREE.SphereGeometry(3000, 24, 16), p = g.attributes.position, c = [], a = new THREE.Color(PAL.haze), b = new THREE.Color(0x8fd0ea), d = new THREE.Color(PAL.sky), t = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 3000; t.copy(a).lerp(b, sstep(.0, .16, h)).lerp(d, sstep(.12, .6, h)); c.push(t.r, t.g, t.b); }
