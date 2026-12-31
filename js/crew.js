@@ -1,6 +1,7 @@
 // Working at Comet Park: running the coaster, selling tickets, the snack bar, fixing the track, litter, and being the mascot.
 import { Builder, PAL, clamp, lerp, damp, gain, has, K, lv, W, G, scene, fig, rider, spots, save, teleport, sin, cos, abs, hyp, R, P, I, ath, act, live, drawCrew, O, SP, finish } from './sport.js';
 import { JOBS, J, shift } from './jobs.js';
+import { STANDS } from './food.js';
 import { KINDS, S, play, you, ease, STAND, FAIRJOBS, TR, Z, LEN, CARS, roll, track, here, place3, camOn, BINS } from './fair.js';
 const { FUN } = W, Y0 = FUN.y, h = here(), pick = a => a[Math.floor(R() * a.length)], some = (a, n) => a.slice().sort(() => R() - .5).slice(0, n);
 const tip = n => n * K('fair', 'tips', 1.5), slips = n => Math.max(0, n - (has('fair', 'wise') ? 1 : 0)); export const patience = s => s * K('fair', 'quick', 1.35) * lv(1.5, 1, .75);
@@ -37,6 +38,12 @@ export function snackOrder(i) { const n = Math.min(4, 1 + Math.floor(R() * 2) + 
 const cards = (id, kind, name, len, order, show, back) => () => { play(kind, name, back, { n: 0, good: 0, tips: 0, slips: 0, len, next() { const o = order(S.n); show(o, S, r => { S.n++; if (r.ok) { S.good++; S.tips += tip(r.fast * 2.2); } else S.slips++; if (S.n >= S.len) { const k = slips(S.slips), q = clamp((S.len - k) / S.len); end(id, q * q, S.tips, `${S.len} guests served, ${S.slips ? `${S.slips} ${S.slips === 1 ? 'mistake' : 'mistakes'}` : 'no mistakes'}.`); return true; } S.next(); return false; }); } }); you.j = [...STAND]; };
 job('ftick', { name: 'Ticket booth', icon: 'fair', base: 38, bonus: extraPay, text: 'Sell tickets and count out the right change for six guests.', run: cards('ftick', 'jobtick', 'Ticket booth', 6, ticketOrder, (...a) => G.onTill?.(...a), [844, 119, Math.PI, Y0]) });
 job('fsnack', { name: 'Snack bar', icon: 'fair', base: 40, bonus: extraPay, text: 'Remember what they ordered. Watch out for allergies.', run: cards('fsnack', 'jobsnack', 'Snack bar', 6, snackOrder, (...a) => G.onSnack?.(...a), [936, 103, 0, Y0]) });
+
+/* ---------- the hot dog cart in town: build each one the way they ask ---------- */
+const TOP = { beef: ['Beef sausage'], veggie: ['Veggie sausage'], ketchup: ['Ketchup'], mustard: ['Mustard'], onion: ['Fried onions'], relish: ['Relish'], kraut: ['Sauerkraut'], cheese: ['Cheese'] }, SAID = { ketchup: 'ketchup', mustard: 'mustard', onion: 'fried onions', relish: 'relish', kraut: 'sauerkraut', cheese: 'cheese' };
+export function dogOrder(i) { const veg = R() < .35, n = Math.min(4, 1 + Math.floor(R() * 2) + (i > 2 ? 1 : 0) + (lv(0, 0, 1) && R() < .5 ? 1 : 0)), t = some(Object.keys(SAID), n), w = t.map(k => SAID[k]); return { who: pick(WHO), veg, menu: TOP, tray: 'In the bun', items: [veg ? 'veggie' : 'beef', ...t].sort(), say: `A ${veg ? 'veggie dog' : 'hot dog'} with ${w.length > 1 ? w.slice(0, -1).join(', ') + ' and ' + w.at(-1) : w[0]}, please.` }; }
+const CART = STANDS.find(o => o.id === 'town'); KINDS.jobdog = { ...counter(...CART.behind, CART.yaw), stop() { CART.man.hide = false; } };
+JOBS.dogs = { name: 'Hot dog cart', icon: 'food', skill: 'fair', base: 34, text: 'Make six hot dogs just how people ask for them. Listen for who wants veggie.', run() { cards('dogs', 'jobdog', 'Hot dog cart', 6, dogOrder, (...a) => G.onSnack?.(...a), [CART.fx, CART.fz, CART.yaw + Math.PI, CART.y])(); CART.man.hide = true; } };
 
 /* ---------- track mechanic and litter: done out in the park, one step at a time ---------- */
 const bolt = new Builder().cyl(PAL.red, 0, 0, 0, .2, .16, Math.PI / 2, 0, 0, 6).cyl(PAL.mustard, 0, 0, .12, .12, .12, Math.PI / 2, 0, 0, 6).mesh(), panel = new Builder().box(PAL.mustard, 0, .6, 0, .7, 1.2, .3).box(PAL.red, 0, .9, .17, .3, .3, .06).mesh(), trash = [new Builder().cyl(PAL.red, 0, .12, 0, .1, .26, 0, 0, 0, 10, 1.2).rod(PAL.white, .03, .2, 0, .06, .42, 0, .015).mesh(), new Builder().box(PAL.cream, 0, .04, 0, .34, .05, .26, 0, .4, .1).box(PAL.coral, .04, .08, 0, .14, .05, .14).mesh(), new Builder().cyl(PAL.teal, 0, .07, 0, .07, .24, Math.PI / 2, 0, .3, 10).mesh()]; for (const m of [bolt, panel, ...trash]) { m.visible = false; scene.add(m); }

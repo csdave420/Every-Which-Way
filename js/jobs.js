@@ -26,6 +26,7 @@ const go = ([x, z, name], say, r, extra) => ({ t: 'stop', x, z, yaw: 0, r, say: 
 const POTS = [[360, 1250], [250, 1300], [470, 1260], [180, 1240], [420, 1330], [120, 1320], [540, 1300]], CRATES = [[90, 1190], [205, 1192], [250, 1215], [400, 1185], [440, 1190], [35, 1200], [345, 1210]];
 
 export const JOBS = {
+  round: { name: 'Paper round', icon: 'round', skill: '', base: 24, speed: 3.7, text: 'On foot. Drop five newspapers at five doors in town.', start() { teleport(-31, 63, Math.PI); }, steps: () => some(DOORS, 5).map(d => go(d, 'Drop the paper at %', 3.4)) },
   courier: { name: 'Bike courier', icon: 'bike', skill: 'bike', base: 28, speed: 6, text: 'Five parcels to five doors around town.', start() { teleport(-31, 63, Math.PI); wear('bike'); }, steps: () => some(DOORS, 5).map(d => go(d, 'Deliver to %', 4)) },
   window: { name: 'Window cleaner', icon: 'climb', skill: 'climb', base: 34, speed: .75, text: 'Climb up and clean five dirty windows.', start() { teleport(-40, 56, Math.PI); }, steps: () => { const sky = (save.jobs.window ?? 0) >= 2; if (sky) teleport(W.TOWER.x, W.TOWER.z + 20, Math.PI); return (sky ? [[-49, 17], [-33, 25], [-46, 36], [-31, 44], [-41, 56]] : [[-56, 11.5], [-26, 13], [-50, 16.5], [-31, 17], [-23, 16]]).map(([x, y]) => ({ t: 'touch', x, y, z: sky ? W.TOWER.z + 13.05 : 47.15, r: 1.9, yaw: 0, dirt: true, say: 'Climb to the dirty window' })); }, bonus: () => (save.jobs.window ?? 0) >= 2 ? 1.8 : 1 },
   taxi: { name: 'Taxi driver', icon: 'car', need: 'car', veh: 'car', skill: 'car', base: 45, speed: 11.5, text: 'Three fares. Drive smoothly: every knock costs you.', at: [-2.5, 66, 0], steps: () => { const a = some([...STOPS, ...STOPS, ...FAR], 6).filter((p, i, L) => L.findIndex(q => q[2] === p[2]) === i), o = []; while (a.length < 6) { const p = pick(STOPS); if (!a.includes(p)) a.push(p); } for (let i = 0; i < 6; i++) o.push(go(a[i], i % 2 ? 'Drop off at %' : 'Pick up at %', 6, { fare: i % 2 ? 0 : 1 })); return o; } },
@@ -44,16 +45,18 @@ const dirt = new Builder().cyl(0x8a6b4d, 0, 0, 0, .95, .1, Math.PI / 2, 0, 0, 10
 const buoys = POTS.map(([x, z]) => { const m = new Builder().ball(PAL.red, 0, .2, 0, .6, .6, .6, 2).cyl(PAL.white, 0, .2, 0, .63, .24, 0, 0, 0, 12).rod(PAL.dark, 0, .7, 0, 0, 2, 0, .05).box(PAL.mustard, .28, 1.8, 0, .55, .36, .04).mesh(); m.position.set(x, SEA, z); scene.add(m); return m; });
 const fare = { st: -1, x: 0, z: 0, y: BASE, yaw: 0, show: 1, hide: true }; people.push(fare);
 const len = L => { let d = 0, p = G.p; for (const s of L) { if (s.x === undefined) continue; d += Math.hypot(s.x - p.x, s.z - p.z); p = s; } return d; };
-export const locked = id => JOBS[id].need && !save.lic[JOBS[id].need];
-export const rank = id => Math.min(5, Math.floor((save.jobs[id] ?? 0) / 3)), wage = id => Math.round(JOBS[id].base * (JOBS[id].bonus?.() ?? 1) * (1 + rank(id) * .1));
+const USES = { courier: 'bike', window: 'climb', taxi: 'car', medic: 'moto', haul: 'truck', rail: 'train', mail: 'plane', pots: 'boat', salvage: 'dive', survey: 'sub', jumpm: 'bungee' };
+export const lacks = id => USES[id] && G.locked?.(USES[id]) ? USES[id] : null, locked = id => lacks(id) || JOBS[id].need && !save.lic[JOBS[id].need];
+export const rank = id => Math.min(5, Math.floor((save.jobs[id] ?? 0) / 3)), wage = id => Math.round(JOBS[id].base * (JOBS[id].bonus?.() ?? 1) * (1 + rank(id) * .1) * (G.fame ?? 1));
 export function startJob(id) {
+  if (lacks(id)) return G.onNeed(lacks(id));
   const D = JOBS[id]; if (G.veh) { G.veh.v = 0; G.veh = null; } wear(null); if (D.run) return D.run(); J.on = id; J.D = D; J.i = 0; J.t = 0; J.hits = 0; J.extra = 0; J.cool = 0; J.late = false; J.wage = wage(id);
   if (D.veh) { const v = first(D.veh), [x, z, yaw, y] = D.at; v.lostT = 0; put(v, x, z, yaw, y); G.p.set(x, v.y, z); J.v = v; board(v); } else { J.v = null; D.start(); }
   J.steps = D.steps(); J.limit = D.limit ?? Math.round(len(J.steps) * 1.38 / D.speed + J.steps.length * 7 + 18); if (id === 'rail') train.onStop = off => { if (J.on !== 'rail') return; J.extra += off < 2 ? 8 : off < 5 ? 4 : 0; J.did = true; }; G.say(`${D.name}: ${cash(J.wage)}, more if you’re quick.`); G.sfx('chime');
 }
 export function quitJob(why) { J.on = null; markSteps(null); dirt.visible = crate.visible = false; fare.hide = true; if (why) G.say(why); }
 function finish() {
-  const id = J.on, left = clamp(1 - J.t / J.limit), tip = J.late ? 0 : Math.round(J.wage * left * .55), cut = J.hits * 3, total = Math.max(Math.round(J.wage * .4), Math.round(J.wage * (J.late ? .7 : 1)) + tip + J.extra - cut), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(J.D.skill, 24); const D = J.D; quitJob();
+  const id = J.on, left = clamp(1 - J.t / J.limit), tip = J.late ? 0 : Math.round(J.wage * left * .55 * (G.charm ?? 1)), cut = J.hits * 3, total = Math.max(Math.round(J.wage * .4), Math.round(J.wage * (J.late ? .7 : 1)) + tip + J.extra - cut), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(J.D.skill, 24); const D = J.D; quitJob();
   G.big(`${cash(total)} earned`, `${D.name}: ${cash(J.wage)}${tip ? `, ${cash(tip)} for speed` : J.late ? ', cut for being late' : ''}${J.extra ? `, ${cash(J.extra)} extra` : ''}${cut ? `, ${cash(cut)} off for damage` : ''}.${rank(id) > before ? ' You got a pay rise!' : ''}`); G.sfx('win'); setTimeout(() => G.sfx('coin'), 420);
 }
 const hit = G.onHit; G.onHit = (n, why) => { if (J.on && why === 'hit' && n > 1.6 && J.cool <= 0) { J.hits++; J.cool = 2; G.say('Careful! That comes out of your pay.'); } return hit(n, why); };
@@ -68,7 +71,7 @@ export function jobTick(dt) {
 }
 
 export function shift(id, q, tips = 0, text = '') { // the end of a shift: q is how well it went, 0 to 1
-  const D = JOBS[id], base = Math.round(wage(id) * (.35 + .75 * clamp(q))), total = base + Math.round(tips), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(D.skill, 14 + 16 * clamp(q)); G.dirty = true; G.sfx('win'); setTimeout(() => G.sfx('coin'), 420);
+  const D = JOBS[id], base = Math.round(wage(id) * (.35 + .75 * clamp(q))), total = base + Math.round(tips *= G.charm ?? 1), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(D.skill, 14 + 16 * clamp(q)); G.dirty = true; G.sfx('win'); setTimeout(() => G.sfx('coin'), 420);
   G.onShift?.({ id, title: `${cash(total)} earned`, text: `${text} ${cash(base)} pay${tips >= 1 ? ` and ${cash(tips)} in tips` : ''}.${rank(id) > before ? ' You got a pay rise!' : ''}` });
 }
 
@@ -83,6 +86,8 @@ const mine = {}, now = {}; for (const k in PAINT) now[k] = PAINT[k][2];
 export function paintIt(k, col) { const T2 = PAINT[k][3](); if (!T2 || now[k] === col) return; for (const o of T2) repaint(o, now[k], col); now[k] = col; }
 export const colour = k => now[k];
 function getRide(k) { if (mine[k]) return; mine[k] = k === 'car' ? addV('car', MD.makeCar(PAL.blue), -70, 57, 0) : k === 'moto' ? addV('moto', MD.makeMoto(PAL.blue), -66, 57, 0) : addV('boat', first('boat').spec.build(PAL.blue, PAL.white), PIER.x + 9, 1120, 0, SEA); mine[k].mine = true; if (save.paint[k]) paintIt(k, save.paint[k]); }
+export function dropOwned() { for (const k in mine) { const v = mine[k]; scene.remove(v.obj.g); vehicles.splice(vehicles.indexOf(v), 1); delete mine[k]; } }
+export const resetPaint = () => { for (const k in PAINT) if (now[k] !== PAINT[k][2]) paintIt(k, PAINT[k][2]); }, myCar = () => mine.car;
 export function applyOwned() { for (const k in RIDES) if (save.own[k]) getRide(k); for (const k in save.paint) if (PAINT[k]) paintIt(k, save.paint[k]); }
 export function call(k, hop) { // hop: get straight in if it can stop beside you and you're licensed
   const step = v => { const n = NEED[v.type]; if (!hop || Math.hypot(v.x - G.p.x, v.z - G.p.z) > 16 || n && !save.lic[n]) return false; board(v); return true; };
@@ -91,7 +96,7 @@ export function call(k, hop) { // hop: get straight in if it can stop beside you
 }
 export function buy(kind, id) { const it = kind === 'ride' ? RIDES[id] : HOMES[id]; if (save.own[id] || save.money < it[1]) return false; pay(-it[1]); save.own[id] = 1; if (kind === 'ride') getRide(id); else save.home = id; G.dirty = true; G.sfx('coin'); return true; }
 export function buyPaint(k, col) { const cost = PAINT[k][1]; if (save.money < cost || now[k] === col) return false; pay(-cost); save.paint[k] = col; paintIt(k, col); G.dirty = true; G.sfx('coin'); return true; }
-export function goHome(id = save.home) { const h = HOMES[id]; if (!h) return; if (id === 'pent') teleport(h[3], h[4], 0, W.TOWER.top); else teleport(h[3] + Math.sin(h[5]) * 6.4, h[4] + Math.cos(h[5]) * 6.4, h[5]); }
+export function goHome(id = save.home) { const h = HOMES[id]; if (!h) return; G.onHome?.(); if (id === 'pent') teleport(h[3], h[4], 0, W.TOWER.top); else teleport(h[3] + Math.sin(h[5]) * 6.4, h[4] + Math.cos(h[5]) * 6.4, h[5]); }
 { // the two houses
   for (const [id, wall, roof] of [['hut', PAL.teal, PAL.cream], ['cabin', PAL.wood, PAL.snow]]) { const [, , , x, z, yaw] = HOMES[id], y = heightAt(x, z), b = new Builder().box(wall, 0, 1.5, 0, 7, 4, 6).prism(roof, [[-3.8, 0], [0, 2.6], [3.8, 0]], 8, 0, 3.5, 0).box(PAL.dark, .8, 1, 3.05, 1.2, 2.3, .12).box(PAL.glass, -1.8, 1.7, 3.05, 1.6, 1.3, .12).box(PAL.wood, 0, -.1, 4, 7, .3, 2.2).box(PAL.white, 2.2, 4.6, -1, .9, 3, .9); const m = b.mesh(); m.position.set(x, y, z); m.rotation.y = yaw; scene.add(m); W.addBox(x, z, 3.5, 3, y - 2, y + 4.6, yaw); }
 }

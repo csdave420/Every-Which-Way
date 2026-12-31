@@ -1,6 +1,6 @@
 // The island: heights, roads, railway, town, airfield, mountain, frozen lake, and everything solid in it.
 // Directions: +x east, +z south. A heading of `yaw` faces (sin yaw, cos yaw); its right-hand side is (-cos yaw, sin yaw).
-import { THREE, Builder, PAL, matG, matS as mat, matSDS as matDS, matLayer, snowable, cover, season, sign, clamp, lerp, sstep, rng } from './core.js';
+import { THREE, Builder, PAL, matG, matS as mat, matSDS as matDS, matLayer, snowable, cover, season, sign, clamp, lerp, sstep, rng, dark } from './core.js';
 
 export const SEA = 2, BASE = 8, HALF = 1600, CELL = 10, N = 321;
 export const MT = { x: 150, z: -1000 }, LAKE = { x: 750, z: -760, r: 130 }, FIELD = { x: 912, z: 335, r: 95 }, STRIP = { x: -900, z: 0, hw: 16, hl: 330 };
@@ -106,6 +106,13 @@ export const runs = [
   ['Snow Park', 'park', 26, 0xf28a3a, [[24, 26], [100, 62], [200, 70], [300, 68], [388, 60]]],
   ['North Drop', 'black', 24, 0x2a1e3d, [[22, 40], [85, 100], [165, 135], [245, 142], [325, 122], [396, 84]]]
 ].map(([name, id, w, col, uv]) => { const p = new Path(id, uv.map(q => skiAt(...q)), { w }); return Object.assign(p, { title: name, col }); });
+// Thunder Run: from high on the big mountain to its foot, with two sweeping turns and a jump over the road
+export const thunder = (() => {
+  const p = new Path('thunder', [[101, 1], [103, 14], [107, 32], [114, 55], [122, 78], [131, 97], [146, 109], [168, 114], [188, 109], [204, 96], [215, 79], [230, 59], [248, 39], [266, 23], [290, 12], [318, 9], [341, 15], [358, 27], [374, 42], [394, 57], [420, 68]].map(([r, d]) => [MT.x + r * Math.cos(d / 57.3), MT.z + r * Math.sin(d / 57.3), BASE + mtH(r)]), { w: 32, elev: true });
+  const L = p.P, n = L.length, S = L.map((_, i) => { let t = 0, w = 0; for (let k = -9; k <= 9; k++) { const q = L[clamp(i + k, 0, n - 1)], g = Math.exp(-k * k / 40); t += q.y * g; w += g; } return t / w; }); L.forEach((q, i) => { q.y = S[i]; });
+  let c = 0, m = 1e9; L.forEach((q, i) => { const e = mountainRoad.nearest(q.x, q.z); if (e.d < m) { m = e.d; c = i; } }); const off = mountainRoad.at(mountainRoad.nearest(L[c].x, L[c].z).s).y - L[c].y; L.forEach((q, i) => { q.y += off * Math.exp(-((i - c) ** 2) / 50); }); p.road = c * p.step;
+  L.forEach((q, i) => { q.y += 11 * clamp(1 - i * p.step / 170); }); for (let i = 1; i < n; i++) L[i].y = Math.min(L[i].y, L[i - 1].y - .02); return Object.assign(p, { title: 'Thunder Run', col: 0xf28a3a });
+})();
 export const promenade = new Path('promenade', [[-330, 1000], [-150, 1022], [0, 1026], [200, 1024], [400, 992]], { w: 9 });
 
 /* ---------- heights ---------- */
@@ -145,6 +152,11 @@ export function heightAt(x, z) {
   for (let pass = 0; pass < 3; pass++) { const S = H.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = i * CELL - HALF, z = j * CELL - HALF, d = skiR(x, z); if (d > 372 || d < 20 || z < SKI.z - 10) continue; const k = j * N + i; H[k] = S[k] * .4 + (S[k - 1] + S[k + 1] + S[k - N] + S[k + N]) * .15; } } // groomed smooth
 }
 
+{ // Thunder Run is cut into the mountainside as a wide, shallow trough
+  const R = 58, done = new Map(); thunder.P.forEach((p, n) => { const ci = Math.round((p.x + HALF) / CELL), cj = Math.round((p.z + HALF) / CELL), k0 = Math.ceil(R / CELL); for (let j = cj - k0; j <= cj + k0; j++) for (let i = ci - k0; i <= ci + k0; i++) { const d = Math.hypot(i * CELL - HALF - p.x, j * CELL - HALF - p.z), k = j * N + i; if (d < R && d < (done.get(k)?.d ?? 1e9)) done.set(k, { d, n, x: i * CELL - HALF, z: j * CELL - HALF }); } });
+  for (const [k, q] of done) { const rd = mountainRoad.nearest(q.x, q.z).d; H[k] = lerp(H[k], thunder.P[q.n].y + 4.2 * Math.pow(clamp(q.d / 26), 2.2) * sstep(16, 42, rd), (1 - sstep(25, R, q.d)) * sstep(15.5, 25, rd)); }
+}
+
 { // greens and tees are levelled and gently tilted, ponds are dug out, and the mini putt gets a flat pad
   const near = (x, z, R, f) => { for (let j = Math.floor((z - R + HALF) / CELL); j <= Math.ceil((z + R + HALF) / CELL); j++) for (let i = Math.floor((x - R + HALF) / CELL); i <= Math.ceil((x + R + HALF) / CELL); i++) { const X = i * CELL - HALF, Z = j * CELL - HALF; f(j * N + i, X, Z, Math.hypot(X - x, Z - z)); } };
   for (let p = 0; p < 2; p++) { const S = H.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const x = i * CELL - HALF, z = j * CELL - HALF; if (boxD(x, z, COURSE.x0 + 8, COURSE.z0 + 8, COURSE.x1 - 8, COURSE.z1 - 8) > 0) continue; const k = j * N + i; H[k] = S[k] * .4 + (S[k - 1] + S[k + 1] + S[k - N] + S[k + N]) * .15; } }
@@ -168,8 +180,10 @@ for (let j = 0; j < KN; j++) for (let i = 0; i < KN; i++) {
 paintRect(-162, -162, 162, 162, 2); paintRect(160, 30, 290, 150, 2); paintRect(-884, -120, -790, 140, 2);
 for (const p of rail.P) paint(p.x, p.z, 3, 6);
 for (const r of roads) for (const p of r.P) paint(p.x, p.z, r.w / 2 + .5, r.name === 'field' ? 7 : 1);
+for (const p of thunder.P) paint(p.x, p.z, 17.5, 5);
 for (const p of promenade.P) paint(p.x, p.z, 5.5, 2);
 export const DIRT = { x0: -128, x1: 74, z: 302 }; paintRect(DIRT.x0, DIRT.z - 6, DIRT.x1, DIRT.z + 6, 7);
+export const YARD = { x0: 12, z0: -240, x1: 122, z1: -168, x: 67, z: -204, y: 8 }; paintRect(YARD.x0, YARD.z0, YARD.x1, YARD.z1, 2);
 paintRect(-916, -330, -884, 330, 1); paint(FIELD.x, FIELD.z, 1, 0);
 
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { // the banks rise to meet the bridge
@@ -333,7 +347,7 @@ function building(B, x, z, w, d, h, col, y = BASE) {
   if (rand() > .5) B.box(PAL.steel, x + w * .2, y + h + 1.4, z - d * .15, 3, 2, 2.4); else B.cyl(PAL.brick, x - w * .2, y + h + 2, z, 1.4, 3);
 }
 export const trees = [];
-const plant = (x, z, k, s) => { if (Math.abs(z - GORGE.z) < 15 && x > GORGE.a - 40 && x < GORGE.b + 46) return; trees.push([x, z, k, s]); const h = heightAt(x, z), o = addCyl(x, z, .35 * s, h - 1, h + (k ? 7.1 : 5.9) * s); o.tree = k; o.s = s; o.base = h; };
+const plant = (x, z, k, s) => { if (thunder.nearest(x, z).d < 25) return; if (x > YARD.x0 - 5 && x < YARD.x1 + 5 && z > YARD.z0 - 5 && z < YARD.z1 + 5) return; if (Math.abs(z - GORGE.z) < 15 && x > GORGE.a - 40 && x < GORGE.b + 46) return; trees.push([x, z, k, s]); const h = heightAt(x, z), o = addCyl(x, z, .35 * s, h - 1, h + (k ? 7.1 : 5.9) * s); o.tree = k; o.s = s; o.base = h; };
 
 export const rails = []; // [ax, ay, az, bx, by, bz] of anything you can grind
 export function rail3(B, ax, ay, az, bx, by, bz, col = PAL.steel) {
@@ -342,7 +356,7 @@ export function rail3(B, ax, ay, az, bx, by, bz, col = PAL.steel) {
 }
 export const TOWER = { x: -40, z: -40, top: BASE + 126, doorZ: -24 };
 export const ramps = [];
-function ramp(B, x, z, yaw, len, wid, h, pow, col, y = BASE) {
+export function ramp(B, x, z, yaw, len, wid, h, pow, col, y = BASE) {
   addRamp(x, z, yaw, len, wid, h, pow, y); ramps.push([x, z]);
   const n = pow > 1 ? 8 : 1, pts = [[len / 2, 0], [-len / 2, 0]]; for (let i = 1; i <= n; i++) pts.push([-len / 2 + len * i / n, h * Math.pow(i / n, pow)]);
   const b = new Builder().prism(col, pts, wid), g = b.build(); B.mgeo(g, col, new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));
@@ -474,7 +488,7 @@ function skiTrees() { // woods between the runs, thick enough to feel like glade
 
 function boulders() { // loose rock on steep ground, so cliffs read as something to climb
   const g = new THREE.IcosahedronGeometry(1, 0), n = 1500, I = new THREE.InstancedMesh(g, snowable(new THREE.MeshToonMaterial({ gradientMap: mat.gradientMap })), n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), c = new THREE.Color(); let i = 0;
-  for (let t = 0; t < 60000 && i < n; t++) { const x = MT.x + (rand() * 2 - 1) * 460, z = MT.z - 290 + rand() * 730, h = heightAt(x, z); if (h < 6 || kindAt(x, z) === 1) continue; const s = Math.hypot(heightAt(x + 3, z) - heightAt(x - 3, z), heightAt(x, z + 3) - heightAt(x, z - 3)) / 6; if (s < .75) continue; const r = .4 + rand() * rand() * 2.4; m.compose(new THREE.Vector3(x, h, z), q.setFromEuler(e.set(rand() * 6, rand() * 6, rand() * 6)), new THREE.Vector3(r * 1.3, r * .8, r)); I.setMatrixAt(i, m); I.setColorAt(i, c.set([0xb9a59a, 0x9c8c8d, 0xcbbab0][Math.floor(rand() * 3)])); i++; }
+  for (let t = 0; t < 60000 && i < n; t++) { const x = MT.x + (rand() * 2 - 1) * 460, z = MT.z - 290 + rand() * 730, h = heightAt(x, z); if (h < 6 || kindAt(x, z) === 1 || thunder.nearest(x, z).d < 24) continue; const s = Math.hypot(heightAt(x + 3, z) - heightAt(x - 3, z), heightAt(x, z + 3) - heightAt(x, z - 3)) / 6; if (s < .75) continue; const r = .4 + rand() * rand() * 2.4; m.compose(new THREE.Vector3(x, h, z), q.setFromEuler(e.set(rand() * 6, rand() * 6, rand() * 6)), new THREE.Vector3(r * 1.3, r * .8, r)); I.setMatrixAt(i, m); I.setColorAt(i, c.set([0xb9a59a, 0x9c8c8d, 0xcbbab0][Math.floor(rand() * 3)])); i++; }
   I.count = i; I.receiveShadow = true; I.computeBoundingSphere(); add(I);
 }
 const sway = `#include <project_vertex>
@@ -513,7 +527,7 @@ function forest() {
 }
 
 export let sky, sea, clouds; export const grey = { value: 0 }; // how far the sky has clouded over
-const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }); skyM.onBeforeCompile = s => { s.uniforms.uGrey = grey; s.fragmentShader = 'uniform float uGrey;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.94),uGrey);'); };
+const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }); skyM.onBeforeCompile = s => { s.uniforms.uGrey = grey; s.uniforms.uDark = dark; s.fragmentShader = 'uniform float uGrey,uDark;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.94),uGrey);\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.10,.115,.24)+vec3(.012,.016,.05),uDark);'); };
 function atmosphere() {
   const g = new THREE.SphereGeometry(3000, 24, 16), p = g.attributes.position, c = [], a = new THREE.Color(PAL.haze), b = new THREE.Color(0x8fd0ea), d = new THREE.Color(PAL.sky), t = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 3000; t.copy(a).lerp(b, sstep(.0, .16, h)).lerp(d, sstep(.12, .6, h)); c.push(t.r, t.g, t.b); }

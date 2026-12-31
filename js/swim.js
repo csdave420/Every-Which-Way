@@ -5,13 +5,18 @@ import { gain, has, k as K } from './skills.js';
 import { swell, bubble, pick } from './water.js';
 import { G, scene, rider, fig, puff, spots, MODES, save, teleport } from './play.js';
 const { heightAt, groundAt, collide, addBox, pondAt, SEA } = W, sin = Math.sin, cos = Math.cos, P = G.p, I = G.inp, FOAM = 0xd8f4f5;
-export const swimMax = () => 100 + 50 * (has('swim', 'sta1') + has('swim', 'sta2')), breathMax = () => 18 * K('swim', 'lungs', 1.6);
+export const swimMax = () => Math.round((100 + 50 * (has('swim', 'sta1') + has('swim', 'sta2'))) * (G.lungs ?? 1)), breathMax = () => 18 * K('swim', 'lungs', 1.6);
 export const S = { lvl: SEA, sta: 100, br: 18, under: false, depth: 0, out: false, lay: 0, st: 'tread', ledge: null, idle: 0, bt: 0, ph: 0, in: false };
 export const STROKE = { tread: 'Treading water', back: 'Floating', dog: 'Dog paddle', breast: 'Breaststroke', crawl: 'Front crawl', fly: 'Butterfly', glide: 'Underwater' };
 //             speed, stamina a second, animation rate
 const PACE = { dog: [1.9, 2.1, 6.2], breast: [2.5, .9, 4], crawl: [3.3, 2, 5.6], fly: [4.9, 12, 7] };
 G.waterAt = (x, z) => pondAt(x, z)?.y ?? SEA;
+function rescue() { // you can't swim yet, so someone gets you out
+  G.onHurt?.(6); G.sfx('splash'); puff(P.x, SEA, P.z, 14, 3, .3, FOAM); const x = P.x, z = P.z; for (let r = 3; r < 700; r += 4) for (let a = 0; a < 24; a++) { const X = x + Math.sin(a * .2618) * r, Z = z + Math.cos(a * .2618) * r, h = W.heightAt(X, Z); if (h > SEA + .7 && h < SEA + 14 && !G.waterDeep(X, Z) && !W.inside(X, h + 1, Z)) { teleport(X, Z, Math.atan2(X - x, Z - z)); return G.say('A lifeguard pulled you out. Swimming lessons are in the shop.'); } }
+}
+G.waterDeep = (x, z) => G.waterAt(x, z) - W.heightAt(x, z) > .3;
 G.toSwim = lvl => { // called by walking when the ground drops away
+  if (G.locked?.('swim')) return rescue();
   const vy = G.vel.y; Object.assign(S, { lvl, under: false, st: 'tread', idle: 0, ledge: null, lay: 0, in: true }); G.mode = 'swim'; G.ground = false; fig.pack.visible = false; fig.helmet.visible = false; G.vel.y = Math.max(vy * .4, -6); S.sink = vy < -3 ? .5 : 0;
   if (vy < -3) { puff(P.x, lvl, P.z, 8 + Math.min(-vy, 16), 1.6 - vy * .16, .3, FOAM); G.sfx('splash'); G.shake = Math.min(.2, -vy * .01); } if (!S.told) { S.told = 1; G.say('Swimming. Stop moving to float and get your breath back.'); }
 };
@@ -33,7 +38,7 @@ MODES.swim = dt => {
   P.y += G.vel.y * dt; const lo = groundAt(P.x, P.z, P.y) + .35; if (P.y < lo) { P.y = lo; G.vel.y = Math.max(0, G.vel.y); } if (P.y > top && (S.under || G.vel.y > 0)) { P.y = top; G.vel.y = 0; }
   S.depth = Math.max(0, lvl - 1 - P.y); G.under = sea && S.depth > .7;
   if (S.under) {
-    S.br -= dt * (m > .1 ? 1 : .75); if (S.depth > .6) S.deep = true; if (S.br < 5 && (S.warn = (S.warn ?? 0) - dt) < 0 && S.br > 0) { S.warn = 1.2; G.sfx('tick2'); } if (S.br <= 0 && !S.gasp) { S.gasp = true; G.say('Out of breath. Heading up.'); G.sfx('bad'); }
+    S.br -= dt * (m > .1 ? 1 : .75); if (S.depth > .6) S.deep = true; if (S.br < 5 && (S.warn = (S.warn ?? 0) - dt) < 0 && S.br > 0) { S.warn = 1.2; G.sfx('tick2'); } if (S.br <= 0 && !S.gasp) { S.gasp = true; G.onHurt?.(12); G.say('Out of breath. Heading up.'); G.sfx('bad'); }
     if ((S.bt -= dt) < 0) { S.bt = 1.1; bubble(P.x + sin(G.yaw) * .9, P.y + .6, P.z + cos(G.yaw) * .9, S.br < 5 ? 5 : 2); } gain('swim', dt * (.45 + S.depth * .03)); pick(1.9, 'swim');
     if (S.deep && P.y > top - .25 && (!I.b.down || S.br <= 0)) { S.under = S.deep = false; if (S.gasp) { S.gasp = false; S.sta = 0; S.out = true; } G.sfx('splash'); puff(P.x, lvl, P.z, 7, 1.8, .18, FOAM); } else if (!S.deep && !I.b.down && G.vel.y > 0) S.under = false;
   } else {

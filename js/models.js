@@ -12,7 +12,7 @@ export function makeFigure({ top = PAL.coral, legs = 0x35507e, hair = 0x4a2c2a, 
   const f = { g: new THREE.Group() }, J = (p, x, y, z, b) => { const j = new THREE.Group(); j.position.set(x, y, z); if (b) j.add(b.mesh()); p.add(j); return j; };
   f.hip = J(f.g, 0, .92, 0);
   f.body = J(f.hip, 0, 0, 0, new Builder().box(legs, 0, .03, 0, .36, .2, .24).box(top, 0, .33, 0, .42, .46, .26).box(PAL.white, 0, .33, .135, .2, .14, .01));
-  f.pack = new Builder().box(PAL.mustard, 0, .36, -.21, .34, .42, .18).box(PAL.dark, 0, .36, -.31, .2, .2, .03).mesh(); f.body.add(f.pack);
+  f.pack = new Builder().box(PAL.mustard, 0, .36, -.21, .34, .42, .18).box(PAL.dark, 0, .36, -.31, .2, .2, .03).mesh(); f.body.add(f.pack); f.belly = new Builder().ball(top, 0, .22, .03, .225, .2, .19, 3).mesh(); f.chest = new Builder().box(top, 0, .46, 0, .46, .2, .28).mesh(); f.belly.visible = f.chest.visible = false; f.body.add(f.belly, f.chest);
   f.head = J(f.body, 0, .62, 0, new Builder().cyl(skin, 0, 0, 0, .07, .12).ball(skin, 0, .17, 0, .155, .175, .16, 2).ball(hair, 0, .21, -.03, .17, .16, .165, 2).box(PAL.ink, -.055, .17, .145, .025, .045, .02).box(PAL.ink, .055, .17, .145, .025, .045, .02));
   f.helmet = new Builder().ball(PAL.mustard, 0, .23, -.01, .205, .17, .215, 2).box(PAL.mustard, 0, .22, .16, .26, .03, .14).box(PAL.white, 0, .36, -.01, .06, .06, .3).mesh(); f.head.add(f.helmet);
   f.arm = [1, -1].map(s => { const a = J(f.body, .26 * s, .5, 0, new Builder().cyl(top, 0, -.13, 0, .065, .28, 0, 0, 0, 8)); a.e = J(a, 0, -.27, 0, new Builder().cyl(skin, 0, -.11, 0, .05, .24, 0, 0, 0, 8).ball(skin, 0, -.25, 0, .065)); return a; });

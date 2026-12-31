@@ -49,7 +49,7 @@ function release(x, y, z) { Object.assign(loose[li++ % 30], { on: true, x, y, z,
 export const H = { air: false, v: 0, pitch: 0, bank: 0, vy: 0, t: 0, loop: 0, off: 0, last: -99 }, T = { L: 14, az: 0, el: .6, p: new V3(), h: 0, trick: '', tt: 0, last: {}, s: 0 }, B = { n: 0, air: false, puff: 0, pop: 0, t: 0, sway: [0, 0] };
 G.equip = id => equip(id);
 export function equip(id) {
-  wear(null); if (!id) return; if (id === 'hang') save.opt.ride = id; G.mode = id; G.sfx('pop'); fig.helmet.visible = id === 'hang'; fig.pack.visible = id !== 'hang' && id !== 'dive';
+  if (id && G.locked?.(id)) return G.onNeed?.(id); wear(null); if (!id) return; if (id === 'hang') save.opt.ride = id; G.mode = id; G.sfx('pop'); fig.helmet.visible = id === 'hang'; fig.pack.visible = id !== 'hang' && id !== 'dive';
   if (id === 'hang') Object.assign(H, { air: false, v: 0, pitch: 0, bank: 0, vy: 0, t: 0, loop: 0, off: 0 }); if (id === 'kite') { windAt(P.x, P.y + 10, P.z, w); Object.assign(T, { L: 14, az: w.a, el: .7, trick: '', tt: 0 }); G.cam.yaw = w.a; } if (id === 'bunch') Object.assign(B, { n: 3, air: false, puff: 0, pop: 2, t: 0 });
   BAG[id].start?.(); if (BAG[id].tip) G.say(BAG[id].tip);
 }
@@ -57,14 +57,14 @@ export const stow = () => { wear(null); fig.pack.visible = true; };
 
 /* ---------- hang glider ---------- */
 MODES.hang = dt => {
-  const h = H, up = I.y * (save.opt.invert && h.air ? -1 : 1); windAt(P.x, P.y + 1.5, P.z, w); const Vs = 8 * K('hang', 'stall', .85);
+  const h = H, up = I.y * (save.opt.invert && h.air ? -1 : 1); windAt(P.x, P.y + 1.5, P.z, w); const pk = G.perk?.('hang') ?? 1, Vs = 8 * K('hang', 'stall', .85);
   if (!h.air) {
-    foot(dt, { v: K('hang', 'run', 1.2), light: true }); if (G.mode !== 'hang') return; const [fx, fz] = face(), run = G.vel.x * fx + G.vel.z * fz, as = run - (w.x * fx + w.z * fz), below = P.y - groundAt(P.x + fx * 4.5, P.z + fz * 4.5, P.y); h.off = G.ground ? 0 : h.off + dt;
+    foot(dt, { v: K('hang', 'run', 1.2) * (.8 + .2 * pk), light: true }); if (G.mode !== 'hang') return; const [fx, fz] = face(), run = G.vel.x * fx + G.vel.z * fz, as = run - (w.x * fx + w.z * fz), below = P.y - groundAt(P.x + fx * 4.5, P.z + fz * 4.5, P.y); h.off = G.ground ? 0 : h.off + dt;
     fig.arm.forEach((a, i) => { a.rotation.x = -2.9; a.rotation.z = i ? -.35 : .35; a.e.rotation.x = -.1; }); hang.position.set(0, damp(hang.position.y, 2.75, 8, dt), .25); hang.rotation.x = damp(hang.rotation.x, -.12, 8, dt); h.as = Math.max(0, as);
-    if ((h.off > .12 && high() > 1.1) || (as > Vs * .82 && I.y > .3 && below > 1.4)) { h.air = true; h.v = Math.max(as + 1.2, 6.2); h.pitch = .02; h.bank = 0; h.vy = G.vel.y * .5; h.t = 0; h.yaw = G.yaw; G.sfx('whoosh'); if (h.v < Vs) h.pitch = -.2; }
+    if ((h.off > .12 && high() > 1.1) || (as > Vs * .66 && I.y > .3 && below > 1.4)) { h.air = true; h.v = Math.max(as + 1.2, 6.2); h.pitch = .02; h.bank = 0; h.vy = G.vel.y * .5; h.t = 0; h.yaw = G.yaw; G.sfx('whoosh'); if (h.v < Vs) h.pitch = -.2; }
     if (I.hit.use) stow(); return;
   }
-  h.t += dt; const slow = clamp(h.v / Vs), D = .0062 * K('hang', 'slim', .8), rf = .02 + w.s * .013 + Math.max(0, -w.up) * .06, bt = G.t * 1.7;
+  h.t += dt; const slow = clamp(h.v / Vs), D = .0062 / pk * K('hang', 'slim', .8), rf = .02 + w.s * .013 + Math.max(0, -w.up) * .06, bt = G.t * 1.7;
   let tp = up * (up > 0 ? .4 : .62) + clamp(-.096 - (12.5 - h.v) * .03, -.36, .1); if (slow < 1) tp = Math.min(tp, -(1 - slow) * 1.5);
   h.pitch = damp(h.pitch, tp, 2.1, dt) + (sin(bt * 2.3 + P.z * .03) + sin(bt * 1.3)) * rf * .4 * dt; h.bank = damp(h.bank, I.x * K('hang', 'steep', 1.12, .85), 2.4 * K('hang', 'roll', 1.45), dt) + (sin(bt * 1.9 + P.x * .03) + sin(bt * 3.1)) * rf * dt; G.yaw -= 9.8 * Math.tan(h.bank) / Math.max(h.v, 9) * dt;
   h.v = Math.max(2.5, h.v + (-D * h.v * h.v * (1 + h.bank * h.bank * .3) - 9.8 * sin(h.pitch)) * dt); h.lift = damp(h.lift ?? 0, (thermalAt(P.x, P.y, P.z, K('hang', 'cloud', 660, 460)) + w.up) * 1, 2, dt); h.vy = damp(h.vy, sin(h.pitch) * h.v - (1 - slow * slow) * 4.5 + h.lift * (h.lift > 0 ? K('hang', 'nose', 1.35) : 1), 6, dt);
