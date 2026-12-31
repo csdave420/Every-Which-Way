@@ -9,7 +9,7 @@ export const XB = { on: false, name: '', blocked: false, x: 0, y: 0, index: -1 }
 /* ---------- which button does what ---------- */
 // for each mode, the on-screen buttons each control presses: the first one that's showing wins, and the order here decides which letter is drawn on it
 const MAP = {
-  foot: { RB: ['join'], A: ['jump'], Y: ['use', 'ride'], menu: ['gear'] },
+  foot: { RB: ['join'], A: ['jump'], X: ['heal'], Y: ['use', 'ride'], menu: ['gear'] },
   roll: { RT: ['push'], A: ['jump', 'tb'], X: ['front', 'tc'], B: ['back', 'ta'], LB: ['mode'], RB: ['join'], Y: ['use'] },
   drive: { RT: ['gas'], LT: ['brake'], X: ['boost'], A: ['hand'], RB: ['join', 'hand'], LS: ['horn'], Y: ['use'] },
   boat: { RT: ['gas'], LT: ['brake'], A: ['hoist', 'boost'], X: ['rod'], B: ['scuba'], LS: ['horn'], Y: ['use'] },

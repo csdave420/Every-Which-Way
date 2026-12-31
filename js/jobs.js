@@ -45,7 +45,7 @@ const buoys = POTS.map(([x, z]) => { const m = new Builder().ball(PAL.red, 0, .2
 const fare = { st: -1, x: 0, z: 0, y: BASE, yaw: 0, show: 1, hide: true }; people.push(fare);
 const len = L => { let d = 0, p = G.p; for (const s of L) { if (s.x === undefined) continue; d += Math.hypot(s.x - p.x, s.z - p.z); p = s; } return d; };
 export const locked = id => JOBS[id].need && !save.lic[JOBS[id].need];
-export const rank = id => Math.min(5, Math.floor((save.jobs[id] ?? 0) / 3)), wage = id => Math.round(JOBS[id].base * (JOBS[id].bonus?.() ?? 1) * (1 + rank(id) * .1));
+export const rank = id => Math.min(5, Math.floor((save.jobs[id] ?? 0) / 3)), wage = id => Math.round(JOBS[id].base * (JOBS[id].bonus?.() ?? 1) * (1 + rank(id) * .1) * (G.fame ?? 1));
 export function startJob(id) {
   const D = JOBS[id]; if (G.veh) { G.veh.v = 0; G.veh = null; } wear(null); if (D.run) return D.run(); J.on = id; J.D = D; J.i = 0; J.t = 0; J.hits = 0; J.extra = 0; J.cool = 0; J.late = false; J.wage = wage(id);
   if (D.veh) { const v = first(D.veh), [x, z, yaw, y] = D.at; v.lostT = 0; put(v, x, z, yaw, y); G.p.set(x, v.y, z); J.v = v; board(v); } else { J.v = null; D.start(); }
@@ -53,7 +53,7 @@ export function startJob(id) {
 }
 export function quitJob(why) { J.on = null; markSteps(null); dirt.visible = crate.visible = false; fare.hide = true; if (why) G.say(why); }
 function finish() {
-  const id = J.on, left = clamp(1 - J.t / J.limit), tip = J.late ? 0 : Math.round(J.wage * left * .55), cut = J.hits * 3, total = Math.max(Math.round(J.wage * .4), Math.round(J.wage * (J.late ? .7 : 1)) + tip + J.extra - cut), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(J.D.skill, 24); const D = J.D; quitJob();
+  const id = J.on, left = clamp(1 - J.t / J.limit), tip = J.late ? 0 : Math.round(J.wage * left * .55 * (G.charm ?? 1)), cut = J.hits * 3, total = Math.max(Math.round(J.wage * .4), Math.round(J.wage * (J.late ? .7 : 1)) + tip + J.extra - cut), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(J.D.skill, 24); const D = J.D; quitJob();
   G.big(`${cash(total)} earned`, `${D.name}: ${cash(J.wage)}${tip ? `, ${cash(tip)} for speed` : J.late ? ', cut for being late' : ''}${J.extra ? `, ${cash(J.extra)} extra` : ''}${cut ? `, ${cash(cut)} off for damage` : ''}.${rank(id) > before ? ' You got a pay rise!' : ''}`); G.sfx('win'); setTimeout(() => G.sfx('coin'), 420);
 }
 const hit = G.onHit; G.onHit = (n, why) => { if (J.on && why === 'hit' && n > 1.6 && J.cool <= 0) { J.hits++; J.cool = 2; G.say('Careful! That comes out of your pay.'); } return hit(n, why); };
@@ -68,7 +68,7 @@ export function jobTick(dt) {
 }
 
 export function shift(id, q, tips = 0, text = '') { // the end of a shift: q is how well it went, 0 to 1
-  const D = JOBS[id], base = Math.round(wage(id) * (.35 + .75 * clamp(q))), total = base + Math.round(tips), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(D.skill, 14 + 16 * clamp(q)); G.dirty = true; G.sfx('win'); setTimeout(() => G.sfx('coin'), 420);
+  const D = JOBS[id], base = Math.round(wage(id) * (.35 + .75 * clamp(q))), total = base + Math.round(tips *= G.charm ?? 1), before = rank(id); pay(total); save.jobs[id] = (save.jobs[id] ?? 0) + 1; gain(D.skill, 14 + 16 * clamp(q)); G.dirty = true; G.sfx('win'); setTimeout(() => G.sfx('coin'), 420);
   G.onShift?.({ id, title: `${cash(total)} earned`, text: `${text} ${cash(base)} pay${tips >= 1 ? ` and ${cash(tips)} in tips` : ''}.${rank(id) > before ? ' You got a pay rise!' : ''}` });
 }
 
@@ -91,7 +91,7 @@ export function call(k, hop) { // hop: get straight in if it can stop beside you
 }
 export function buy(kind, id) { const it = kind === 'ride' ? RIDES[id] : HOMES[id]; if (save.own[id] || save.money < it[1]) return false; pay(-it[1]); save.own[id] = 1; if (kind === 'ride') getRide(id); else save.home = id; G.dirty = true; G.sfx('coin'); return true; }
 export function buyPaint(k, col) { const cost = PAINT[k][1]; if (save.money < cost || now[k] === col) return false; pay(-cost); save.paint[k] = col; paintIt(k, col); G.dirty = true; G.sfx('coin'); return true; }
-export function goHome(id = save.home) { const h = HOMES[id]; if (!h) return; if (id === 'pent') teleport(h[3], h[4], 0, W.TOWER.top); else teleport(h[3] + Math.sin(h[5]) * 6.4, h[4] + Math.cos(h[5]) * 6.4, h[5]); }
+export function goHome(id = save.home) { const h = HOMES[id]; if (!h) return; G.onHome?.(); if (id === 'pent') teleport(h[3], h[4], 0, W.TOWER.top); else teleport(h[3] + Math.sin(h[5]) * 6.4, h[4] + Math.cos(h[5]) * 6.4, h[5]); }
 { // the two houses
   for (const [id, wall, roof] of [['hut', PAL.teal, PAL.cream], ['cabin', PAL.wood, PAL.snow]]) { const [, , , x, z, yaw] = HOMES[id], y = heightAt(x, z), b = new Builder().box(wall, 0, 1.5, 0, 7, 4, 6).prism(roof, [[-3.8, 0], [0, 2.6], [3.8, 0]], 8, 0, 3.5, 0).box(PAL.dark, .8, 1, 3.05, 1.2, 2.3, .12).box(PAL.glass, -1.8, 1.7, 3.05, 1.6, 1.3, .12).box(PAL.wood, 0, -.1, 4, 7, .3, 2.2).box(PAL.white, 2.2, 4.6, -1, .9, 3, .9); const m = b.mesh(); m.position.set(x, y, z); m.rotation.y = yaw; scene.add(m); W.addBox(x, z, 3.5, 3, y - 2, y + 4.6, yaw); }
 }

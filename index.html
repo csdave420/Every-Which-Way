@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Every Which Way</title>
-<meta name="claude:search" content="Every Which Way is a 3D open-world game on a cartoon island with adjustable cel shading. Ride a bicycle, BMX, skateboard, roller skates, inline skates and ice skates, and spend experience in 38 skill trees that unlock balancing on the back, balancing on the front, jumping and more. Hold F or the Ride button to choose a vehicle from a wheel. Play by touch, keyboard and mouse, or Xbox controller. Switch between ride mode and trick mode for grabs, flips, tailwhips, kickflips, grinds and combos. Watch the seasons change from spring blossom to summer, fall leaves and a snowy winter, or pick the season you like. Ski, snowboard or sled all year down a ski hill with a chairlift, a slalom and a snow park. Play nine holes of golf with real wind, practise on the driving range, or try nine lanes of mini putt with a windmill, trains and a volcano. Play online with friends you invite, race them on four courses, compare best scores on a leaderboard, or pass and play with two to four people on one device. Visit Comet Park, an amusement park with a looping roller coaster, a big wheel, a drop tower, a carousel, bumper cars and midway games, and work there as a coaster operator, ticket seller, snack bar server, track mechanic, cleaner or mascot. Go bungee jumping off a 43 m gorge bridge, a harbour crane or a 126 m tower, choosing your own cord. Take up archery with a 70 m Olympic range, matches and a trail of foam animal targets. Pass a hunter licence test, then track deer, moose, turkeys and hares that see, hear and smell you, with seasons and tags. At the sports park, play four-a-side soccer matches and penalty shootouts, one-on-one basketball and a three-point contest, a two-minute football drill and field goals, three innings of baseball and a home run derby, or nine baskets of disc golf. Throw a Frisbee anywhere and a dog named Biscuit fetches it. Climb any wall, tree or cliff with a stamina bar. Swim in the sea, rivers and ponds, learn breaststroke, front crawl and butterfly, hold your breath to duck dive, and race 100 m at the beach. Pass licence tests, with questions based on real road signs, rules and events and a longer paper on Hard, to drive cars, trucks, motorcycles, trains and planes, to fish, to go boating and sailing, to scuba dive and to take a submarine down to a deep trench, or go up in a glider, hang glider, hot air balloon or a bunch of party balloons, fly a kite in the wind and parachute down. Take jobs like taxi driver, courier or salvage diver, and spend the money on vehicles, homes and colours. Works with touch or keyboard.">
+<meta name="claude:search" content="Every Which Way is a 3D open-world game on a cartoon island with adjustable cel shading. Ride a bicycle, BMX, skateboard, roller skates, inline skates and ice skates, and spend experience in 38 skill trees that unlock balancing on the back, balancing on the front, jumping and more. Hold F or the Ride button to choose a vehicle from a wheel. Play by touch, keyboard and mouse, or Xbox controller. Switch between ride mode and trick mode for grabs, flips, tailwhips, kickflips, grinds and combos. Watch the seasons change from spring blossom to summer, fall leaves and a snowy winter, or pick the season you like. Ski, snowboard or sled all year down a ski hill with a chairlift, a slalom and a snow park. Play nine holes of golf with real wind, practise on the driving range, or try nine lanes of mini putt with a windmill, trains and a volcano. Play online with friends you invite, race them on four courses, compare best scores on a leaderboard, or pass and play with two to four people on one device. Visit Comet Park, an amusement park with a looping roller coaster, a big wheel, a drop tower, a carousel, bumper cars and midway games, and work there as a coaster operator, ticket seller, snack bar server, track mechanic, cleaner or mascot. Go bungee jumping off a 43 m gorge bridge, a harbour crane or a 126 m tower, choosing your own cord. Take up archery with a 70 m Olympic range, matches and a trail of foam animal targets. Pass a hunter licence test, then track deer, moose, turkeys and hares that see, hear and smell you, with seasons and tags. At the sports park, play four-a-side soccer matches and penalty shootouts, one-on-one basketball and a three-point contest, a two-minute football drill and field goals, three innings of baseball and a home run derby, or nine baskets of disc golf. Throw a Frisbee anywhere and a dog named Biscuit fetches it. Climb any wall, tree or cliff with a stamina bar. Look after your health with food from hot dog carts, ice cream carts, food trucks and huts, first aid posts and a snack bag, run a hot dog cart as a job, and watch your overall stats for respect, stamina, muscle, fat and style change with what you eat and do. Swim in the sea, rivers and ponds, learn breaststroke, front crawl and butterfly, hold your breath to duck dive, and race 100 m at the beach. Pass licence tests, with questions based on real road signs, rules and events and a longer paper on Hard, to drive cars, trucks, motorcycles, trains and planes, to fish, to go boating and sailing, to scuba dive and to take a submarine down to a deep trench, or go up in a glider, hang glider, hot air balloon or a bunch of party balloons, fly a kite in the wind and parachute down. Take jobs like taxi driver, courier or salvage diver, and spend the money on vehicles, homes and colours. Works with touch or keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
 <style>
@@ -68,6 +68,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mus);outline-of
 #info .s{font-size:14px;line-height:1.25;font-weight:700}
 .bar{height:9px;border-radius:5px;background:var(--ink);padding:2px;margin:4px 0 3px;width:130px}
 .bar i{display:block;height:5px;border-radius:3px;background:var(--mus);width:0}
+#hp{display:flex;align-items:center;gap:5px;margin-top:5px;transition:filter .2s}#hp[hidden]{display:none}#hp svg{width:18px;height:18px;flex:none}#hp div{width:107px;height:13px;border-radius:7px;background:var(--ink);padding:3px;box-shadow:0 0 0 1.5px #fff}#hp i{display:block;height:7px;border-radius:4px;background:#ff5a47;width:100%;transition:width .25s}#hp.glow i{background:#46c96f}#hp.low svg{animation:blink .6s infinite}
+#bStats{position:absolute;inset:-4px -6px -6px -4px;background:none;border-radius:10px}
+#ouch{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#d93a3000 52%,#d93a30c8 100%)}
 #menu{right:10px;top:10px;display:grid;grid-template-columns:46px 46px;gap:8px}
 #menu button{width:46px;height:46px;border-radius:12px;background:var(--blue);color:#fff;box-shadow:inset 0 0 0 2px var(--blue),inset 0 0 0 4px #fff,0 3px 0 #0003;display:grid;place-items:center}
 #menu svg{width:24px;height:24px}
@@ -107,8 +110,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mus);outline-of
 @container game (min-width:760px) and (min-height:481px){#side{top:130px}}
 @container game (min-width:760px) and (min-height:481px){#task{top:12px}#say{top:112px}#mini{width:120px;height:120px}}
 </style>
+<div id="ouch" aria-hidden="true"></div>
 <div id="hud" hidden>
-  <div id="dash"><button id="mini" aria-label="Open the map"><canvas width="184" height="184"></canvas></button><div id="info"><b></b><div class="n"><span></span><i></i></div><div class="bar"><i></i></div><div class="s"></div><div id="limit" hidden></div></div></div>
+  <div id="dash"><button id="mini" aria-label="Open the map"><canvas width="184" height="184"></canvas></button><div id="info"><b></b><div class="n"><span></span><i></i></div><div class="bar"><i></i></div><div class="s"></div><div id="hp" role="img" aria-label="Health"><svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12.500 2 8.500A5.500 5.500 0 0 1 12 5.300 5.500 5.500 0 0 1 22 8.500C22 12.500 19 16 12 21z" fill="#ff5a47" stroke="#fff" stroke-width="2.500"/></svg><div><i></i></div></div><div id="limit" hidden></div><button id="bStats" aria-label="Your overall stats"></button></div></div>
   <div id="menu">
     <button id="bPass" aria-label="Passport: gear and licences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3.4"/><path d="M8.5 17h7"/></svg></button>
     <button id="bWork" aria-label="Work, money and shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18M12 12v3"/></svg></button>
@@ -128,6 +132,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--mus);outline-of
 </div>
 
 <style>
+#faint{position:absolute;inset:0;pointer-events:none;opacity:0;background:#1a1228;z-index:6}
+#pad .heal{background:var(--green);color:#fff}
 #stick{position:absolute;left:calc(26px + var(--sl));bottom:34px;width:126px;height:126px;border-radius:50%;background:#fffaf02e;border:3px solid #fffaf0c0;pointer-events:none;display:none}
 #stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--white);border:3px solid var(--ink)}
 .touch #stick.on{display:block}
@@ -154,6 +160,7 @@ kbd.cx{display:none;place-content:center;min-width:23px;height:23px;padding:2px 
 .key{display:flex;align-items:center;gap:14px;padding:7px 0;border-bottom:2px solid #2a1e3d1f}.key span{flex:0 0 118px;display:flex;gap:9px;padding-left:3px}.key b{font-weight:500;line-height:1.25}
 @container game (max-height:480px){#stick{bottom:18px}#pad{bottom:14px;width:300px}#gauge{bottom:22%;width:170px}}
 </style>
+<div id="faint" aria-hidden="true"></div>
 <div id="stick"><i></i></div>
 <div id="pad" hidden></div>
 
@@ -167,7 +174,13 @@ kbd.cx{display:none;place-content:center;min-width:23px;height:23px;padding:2px 
 #panel h3{margin:20px 0 4px;font-size:18px;font-weight:900}
 #panel p{margin:6px 0 12px}
 .btn{min-height:46px;padding:5px 18px 2px;border-radius:12px;background:var(--mus);box-shadow:inset 0 0 0 2px var(--ink);font-size:16px}
-.btn.quiet{background:none}
+.btn.quiet{background:none}.row1 .two{display:flex;gap:7px;padding:0}.row1 .two .btn{padding:5px 12px 2px}
+.mt{height:20px;border-radius:7px;background:var(--ink);padding:4px}.mt i{display:block;height:12px;border-radius:4px;background:var(--mus);min-width:3px}.mt.red i,.hbar i{background:#ff5a47}
+.hbar{display:grid;grid-template-columns:auto 1fr 34px;gap:11px;align-items:center}.hbar span{font-weight:900;text-align:right}
+.stats{display:grid;gap:12px}.stats>div{display:grid;grid-template-columns:92px 1fr 34px;gap:2px 12px;align-items:center}.stats b{font-size:19px;font-weight:900;line-height:1.1}.stats em{font:900 17px Overpass,Arial,sans-serif;text-align:right;font-variant-numeric:tabular-nums}.stats span{grid-column:2/4;font-size:14px;line-height:1.25;color:#5c5272}
+.sofar{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 22px}.sofar div{display:flex;justify-content:space-between;gap:10px;padding:7px 0 5px;border-bottom:2px solid #2a1e3d1f}.sofar b{font-variant-numeric:tabular-nums}
+.near{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:15px}.near button{min-height:40px;padding:4px 14px 1px;border-radius:12px;background:#fff;color:var(--ink);font-size:16px}.near button:disabled{opacity:.6}#game .stats{gap:9px}
+.pin{display:inline-block;width:13px;height:13px;border-radius:50%;box-shadow:0 0 0 2px var(--ink);margin-right:9px;vertical-align:-1px}
 .btn.x{background:#fff;color:var(--ink);min-height:40px;padding:4px 14px 1px}
 .row1{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:2px solid #2a1e3d1f}
 .row1>svg{width:44px;height:44px;padding:7px;border-radius:10px;background:var(--blue);color:#fff}

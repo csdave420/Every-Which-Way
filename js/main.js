@@ -25,6 +25,9 @@ import * as FR from './fair.js';
 import * as MW from './midway.js';
 import * as CW from './crew.js';
 import './counter.js';
+import * as FT from './fit.js';
+import * as FD from './food.js';
+import './meal.js';
 import * as NW from './net.js';
 import * as RC from './race.js';
 import './social.js';
@@ -71,7 +74,7 @@ function merge(d, settings) {
   if (!d) return; const at = +d.resetAt || 0, mine = save.resetAt ?? 0; // whichever side started its skills over last wins
   if (at > mine) { SK.restart(); save.resetAt = at; }
   if (at >= mine) for (const k in save.xp) { const x = +d.xp?.[k] || 0; save.xp[k] = Math.max(save.xp[k], (d.v ?? 1) < 2 ? SK.convert(k, x) : x); for (const n of SK.nodes(k)) if (d.tree?.[k]?.[n.id]) save.tree[k][n.id] = 1; }
-  for (const k in d.lic ?? {}) if (d.lic[k] && TS.LIC[k]) save.lic[k] = true; for (const k in d.loot ?? {}) save.loot[k] = 1; if ((+d.moneyAt || 0) > save.moneyAt) { save.money = +d.money || 0; save.moneyAt = +d.moneyAt; Object.assign(save.paint, d.paint); save.home = d.home ?? save.home; } for (const k in d.own ?? {}) save.own[k] = 1; for (const k in d.jobs ?? {}) save.jobs[k] = Math.max(save.jobs[k] ?? 0, +d.jobs[k] || 0); if (ready) JB.applyOwned(); for (const k in d.log ?? {}) { const a = save.log[k], b = d.log[k]; if (!a || +b.cm > a.cm) save.log[k] = { n: Math.max(a?.n ?? 0, +b.n || 0), cm: +b.cm || 0, kg: +b.kg || 0 }; else a.n = Math.max(a.n, +b.n || 0); } for (const k in d.best ?? {}) { const v = +d.best[k] || 0; save.best[k] = SK.LOWER.has(k) ? Math.min(save.best[k] ?? 1e9, v || 1e9) : Math.max(save.best[k] ?? 0, v); } for (const k in save.stat) save.stat[k] = Math.max(save.stat[k], +d.stat?.[k] || 0);
+  for (const k in d.lic ?? {}) if (d.lic[k] && TS.LIC[k]) save.lic[k] = true; for (const k in d.loot ?? {}) save.loot[k] = 1; if ((+d.moneyAt || 0) > save.moneyAt) { save.money = +d.money || 0; save.moneyAt = +d.moneyAt; Object.assign(save.paint, d.paint); save.home = d.home ?? save.home; } for (const k in d.own ?? {}) save.own[k] = 1; for (const k in d.jobs ?? {}) save.jobs[k] = Math.max(save.jobs[k] ?? 0, +d.jobs[k] || 0); if (ready) JB.applyOwned(); for (const k in d.log ?? {}) { const a = save.log[k], b = d.log[k]; if (!a || +b.cm > a.cm) save.log[k] = { n: Math.max(a?.n ?? 0, +b.n || 0), cm: +b.cm || 0, kg: +b.kg || 0 }; else a.n = Math.max(a.n, +b.n || 0); } for (const k in d.best ?? {}) { const v = +d.best[k] || 0; save.best[k] = SK.LOWER.has(k) ? Math.min(save.best[k] ?? 1e9, v || 1e9) : Math.max(save.best[k] ?? 0, v); } for (const k in d.stat ?? {}) save.stat[k] = Math.max(save.stat[k] ?? 0, +d.stat[k] || 0);
   if (settings) { Object.assign(save.opt, d.opt); if (save.opt.pace === 'Relaxed') save.opt.pace = 'Easy'; for (const k in look) if (Number.isFinite(d.look?.[k])) look[k] = d.look[k]; applyLook(); }
 }
 G.onSound = XBX.sound; G.onPrize = n => JB.pay(n); G.jump = PL.teleport;
@@ -96,7 +99,7 @@ $('#post').onclick = e => { const b = e.target.closest('button'); if (b && !b.di
 
 /* ---------- loop ---------- */
 let last = 0, slow = 0, frames = 0, calm = 1e9;
-export function sim(dt) { UI.input(); YE.seasonTick(dt); if (G.mode === 'title') { G.t += dt; titleTick(dt); weather(dt, 1); PL.G.inp.hit = {}; return; } const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { PL.step(dt / n); TS.tick(dt / n); JB.jobTick(dt / n); SN.slalomStep(dt / n); SW.swimTick(dt / n); HU.huntTick(dt / n); FR.fairTick(dt / n); CW.crewTick(dt / n); RC.raceTick(dt / n); if (G.paused) break; } }
+export function sim(dt) { UI.input(); FD.hold(); YE.seasonTick(dt); if (G.mode === 'title') { G.t += dt; titleTick(dt); weather(dt, 1); PL.G.inp.hit = {}; return; } const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { PL.step(dt / n); TS.tick(dt / n); JB.jobTick(dt / n); SN.slalomStep(dt / n); SW.swimTick(dt / n); HU.huntTick(dt / n); FR.fairTick(dt / n); CW.crewTick(dt / n); RC.raceTick(dt / n); FT.fitTick(dt / n); FD.foodTick(dt / n); if (G.paused) break; } }
 const move = new THREE.Vector3(), here = {};
 function breeze(dt) { // wisps only while you're in the air
   const m = G.mode, v = G.veh, up = m === 'fly' ? v.air || v.v > 8 : m === 'balloon' || m === 'chute' || m === 'fall' || m === 'kite' || (m === 'boat' && v.type === 'sail') || SKY.flyingBag(); if (m === 'fly') { windAt(v.x, v.y, v.z, here); move.set(Math.sin(v.yaw) * v.v + here.x, v.vy ?? 0, Math.cos(v.yaw) * v.v + here.z); } else if (m === 'chute' || m === 'fall' || m === 'hang') move.copy(G.vel); else move.set(0, 0, 0);
@@ -114,4 +117,4 @@ function boot(d) {
 }
 const hot = window.claude?.hot; try { hot?.snapshot(() => G.mode === 'title' ? {} : { x: G.p.x, y: ['foot', 'roll', 'kite', 'golf'].includes(G.mode) ? G.p.y : undefined, z: G.p.z, yaw: G.yaw, gear: G.gear }); } catch { }
 const go = d => { try { boot(d ?? {}); } catch (e) { console.error(e); $('#play').textContent = 'This browser can’t run the game'; } }; hot?.ready ? hot.ready(go) : go(hot?.data ?? {});
-window.EWW = { YE, NW, RC, MW, CW, FR, BJ, HU, AR, XBX, DS, SPT, PK, SW, GOLF, SN, JB, SEA, SKY, G, SK, WIND, PL, W, TS, UI, sim, draw, cam, look, applyLook, start, R };
+window.EWW = { FT, FD, YE, NW, RC, MW, CW, FR, BJ, HU, AR, XBX, DS, SPT, PK, SW, GOLF, SN, JB, SEA, SKY, G, SK, WIND, PL, W, TS, UI, sim, draw, cam, look, applyLook, start, R };

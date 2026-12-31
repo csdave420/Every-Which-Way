@@ -5,7 +5,7 @@ import { gain, has, k as K } from './skills.js';
 import { swell, bubble, pick } from './water.js';
 import { G, scene, rider, fig, puff, spots, MODES, save, teleport } from './play.js';
 const { heightAt, groundAt, collide, addBox, pondAt, SEA } = W, sin = Math.sin, cos = Math.cos, P = G.p, I = G.inp, FOAM = 0xd8f4f5;
-export const swimMax = () => 100 + 50 * (has('swim', 'sta1') + has('swim', 'sta2')), breathMax = () => 18 * K('swim', 'lungs', 1.6);
+export const swimMax = () => Math.round((100 + 50 * (has('swim', 'sta1') + has('swim', 'sta2'))) * (G.lungs ?? 1)), breathMax = () => 18 * K('swim', 'lungs', 1.6);
 export const S = { lvl: SEA, sta: 100, br: 18, under: false, depth: 0, out: false, lay: 0, st: 'tread', ledge: null, idle: 0, bt: 0, ph: 0, in: false };
 export const STROKE = { tread: 'Treading water', back: 'Floating', dog: 'Dog paddle', breast: 'Breaststroke', crawl: 'Front crawl', fly: 'Butterfly', glide: 'Underwater' };
 //             speed, stamina a second, animation rate
@@ -33,7 +33,7 @@ MODES.swim = dt => {
   P.y += G.vel.y * dt; const lo = groundAt(P.x, P.z, P.y) + .35; if (P.y < lo) { P.y = lo; G.vel.y = Math.max(0, G.vel.y); } if (P.y > top && (S.under || G.vel.y > 0)) { P.y = top; G.vel.y = 0; }
   S.depth = Math.max(0, lvl - 1 - P.y); G.under = sea && S.depth > .7;
   if (S.under) {
-    S.br -= dt * (m > .1 ? 1 : .75); if (S.depth > .6) S.deep = true; if (S.br < 5 && (S.warn = (S.warn ?? 0) - dt) < 0 && S.br > 0) { S.warn = 1.2; G.sfx('tick2'); } if (S.br <= 0 && !S.gasp) { S.gasp = true; G.say('Out of breath. Heading up.'); G.sfx('bad'); }
+    S.br -= dt * (m > .1 ? 1 : .75); if (S.depth > .6) S.deep = true; if (S.br < 5 && (S.warn = (S.warn ?? 0) - dt) < 0 && S.br > 0) { S.warn = 1.2; G.sfx('tick2'); } if (S.br <= 0 && !S.gasp) { S.gasp = true; G.onHurt?.(12); G.say('Out of breath. Heading up.'); G.sfx('bad'); }
     if ((S.bt -= dt) < 0) { S.bt = 1.1; bubble(P.x + sin(G.yaw) * .9, P.y + .6, P.z + cos(G.yaw) * .9, S.br < 5 ? 5 : 2); } gain('swim', dt * (.45 + S.depth * .03)); pick(1.9, 'swim');
     if (S.deep && P.y > top - .25 && (!I.b.down || S.br <= 0)) { S.under = S.deep = false; if (S.gasp) { S.gasp = false; S.sta = 0; S.out = true; } G.sfx('splash'); puff(P.x, lvl, P.z, 7, 1.8, .18, FOAM); } else if (!S.deep && !I.b.down && G.vel.y > 0) S.under = false;
   } else {
