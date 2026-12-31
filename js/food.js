@@ -26,7 +26,7 @@ export const says = id => { const [, , h, pep] = FOOD[id]; return `${h} health${
 /* ---------- health ---------- */
 export const HP = { calm: 99, flash: 0, glow: 0, out: 0, moved: false, eat: null, told: -99 };
 export const hp = () => { const v = save.opt.hp; return Number.isFinite(v) ? clamp(v, 0, 100) : 100; }, bag = () => save.opt.bag ??= {}, held = () => Object.keys(bag()).filter(k => FOOD[k] && bag()[k] > 0), count = () => held().reduce((a, k) => a + bag()[k], 0), ROOM = 6;
-export function hurt(n) { if (G.nitro) n *= .15;
+export function hurt(n) { if (G.running && G.mode === 'drive') n *= .15;
   if (!(n > 0) || save.opt.hurt === false || G.testing || SP.on || HP.out > 0 || G.mode === 'title') return; n *= ({ Easy: .6, Hard: 1.35 }[SK.mode()] ?? 1) * (G.pad ?? 1); if (n < 1) return;
   let v = hp() - n; if (RX.on) v = Math.max(5, v); HP.calm = 0; HP.flash = Math.max(HP.flash, clamp(.35 + n / 60)); save.opt.hp = Math.max(0, v); G.dirty = true; if (v <= 0) { HP.out = 3.4; HP.moved = false; HP.eat = null; save.stat.faints = (save.stat.faints ?? 0) + 1; }
 }
