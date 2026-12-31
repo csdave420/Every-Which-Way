@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Every Which Way</title>
+<meta name="claude:search" content="Every Which Way is a 3D open-world game on a cartoon island with adjustable cel shading. Ride a bicycle, BMX, skateboard, roller skates, inline skates and ice skates, and spend experience in 38 skill trees that unlock balancing on the back, balancing on the front, jumping and more. Hold F or the Ride button to choose a vehicle from a wheel. Play by touch, keyboard and mouse, or Xbox controller. Switch between ride mode and trick mode for grabs, flips, tailwhips, kickflips, grinds and combos. Watch the seasons change from spring blossom to summer, fall leaves and a snowy winter, or pick the season you like. Ski, snowboard or sled all year down a ski hill with a chairlift, a slalom and a snow park. Play nine holes of golf with real wind, practise on the driving range, or try nine lanes of mini putt with a windmill, trains and a volcano. Play online with friends you invite, race them on four courses, compare best scores on a leaderboard, or pass and play with two to four people on one device. Visit Comet Park, an amusement park with a looping roller coaster, a big wheel, a drop tower, a carousel, bumper cars and midway games, and work there as a coaster operator, ticket seller, snack bar server, track mechanic, cleaner or mascot. Go bungee jumping off a 43 m gorge bridge, a harbour crane or a 126 m tower, choosing your own cord. Take up archery with a 70 m Olympic range, matches and a trail of foam animal targets. Pass a hunter licence test, then track deer, moose, turkeys and hares that see, hear and smell you, with seasons and tags. At the sports park, play four-a-side soccer matches and penalty shootouts, one-on-one basketball and a three-point contest, a two-minute football drill and field goals, three innings of baseball and a home run derby, or nine baskets of disc golf. Throw a Frisbee anywhere and a dog named Biscuit fetches it. Climb any wall, tree or cliff with a stamina bar. Swim in the sea, rivers and ponds, learn breaststroke, front crawl and butterfly, hold your breath to duck dive, and race 100 m at the beach. Pass licence tests, with questions based on real road signs, rules and events and a longer paper on Hard, to drive cars, trucks, motorcycles, trains and planes, to fish, to go boating and sailing, to scuba dive and to take a submarine down to a deep trench, or go up in a glider, hang glider, hot air balloon or a bunch of party balloons, fly a kite in the wind and parachute down. Take jobs like taxi driver, courier or salvage diver, and spend the money on vehicles, homes and colours. Works with touch or keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
+<style>
+/* The interface borrows from road signs: blue plates, white borders, mustard fingerposts. One palette in every theme. */
+:root{--blue:#1f4fa3;--deep:#173c7f;--ink:#2a1e3d;--mus:#f7bd3f;--red:#d93a30;--white:#fffaf0;--green:#2f9e6a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:light;background:#8fd0ea;color:var(--ink);font:500 16px/1.4 Overpass,"Arial Narrow",Arial,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+[hidden]{display:none!important}
+/* The game always lies on its side. On a phone held upright the whole frame turns a quarter, so you turn the phone to play. */
+#game{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;container:game/size;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+@media (orientation:portrait) and (pointer:coarse){#game{width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--sl:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-bottom,0px)}#game,#game *{touch-action:none!important}}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.plate{background:var(--blue);color:#fff;border-radius:12px;box-shadow:inset 0 0 0 3px var(--blue),inset 0 0 0 5px #fff,0 4px 0 #0003}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.min.js"}}</script>
+</head>
+<body>
+<div id="game">
+<canvas id="c" aria-label="The island, seen from behind your character"></canvas>
+
+<style>
+#title{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;padding:16px;background:linear-gradient(#fde6c800 40%,#2a1e3d55)}
+#title h1{margin:0;padding:22px 30px 16px;font-weight:900;font-size:clamp(38px,11cqw,72px);line-height:.95;letter-spacing:-.02em;text-align:center;max-width:7.2em;z-index:1}
+#post{position:relative;display:grid;gap:9px;padding:14px 0 90px;width:min(340px,86cqw)}
+#post::before{content:"";position:absolute;left:50%;top:-20px;bottom:-60px;width:20px;margin-left:-10px;background:linear-gradient(90deg,#fff 55%,#d9d2dc 55%);border-radius:8px}
+#post button{position:relative;min-height:50px;padding:7px 34px 4px 20px;text-align:left;background:var(--white);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%);margin-right:26px;font-size:18px;line-height:1.1}
+#post button:nth-child(even){clip-path:polygon(22px 0,100% 0,100% 100%,22px 100%,0 50%);padding:7px 20px 4px 36px;margin:0 0 0 26px}
+#post button small{display:block;font-weight:500;font-size:14px}
+#post button:first-child{background:var(--mus);min-height:62px;font-size:23px;font-weight:900}
+#post button:hover{filter:brightness(1.06)}
+#post button:disabled{opacity:.9;cursor:progress}
+@container game (max-height:560px){#title{grid-auto-flow:column;gap:28px;align-items:center}#title h1{font-size:clamp(34px,6.4cqw,64px);white-space:nowrap;padding:20px 24px 14px}#post{padding-bottom:14px;gap:6px}#post button{min-height:44px}#post button:first-child{min-height:50px}}
+</style>
+<section id="title">
+  <h1 class="plate">Every<br>Which Way</h1>
+  <div id="post">
+    <button data-go="town" id="play" disabled>Building the island…</button>
+    <button data-go="skitop" disabled>Ski Hill<small>skis, snowboard, sled</small></button>
+    <button data-go="skate" disabled>Skate park<small>skateboard, BMX</small></button>
+    <button data-go="lake" disabled>Frozen Lake<small>ice skates</small></button>
+    <button data-go="tower" disabled>Skyline roof<small>parachute</small></button>
+    <button data-go="summit" disabled>Mountain summit<small>glider</small></button>
+    <button data-go="field" disabled>Balloon Meadow<small>hot air balloon</small></button>
+  </div>
+</section>
+
+<style>
+#hud{position:absolute;inset:0 var(--sr) 0 var(--sl);pointer-events:none}
+#hud>*{position:absolute}
+#hud button{pointer-events:auto}
+#dash{left:10px;top:10px;display:flex;gap:10px;align-items:flex-start}
+#mini{width:92px;height:92px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 3px var(--ink),0 5px 0 3px #0003;overflow:hidden;background:#2b9bb0}
+#mini canvas{width:100%;height:100%;display:block}
+#info{padding-top:3px;color:#fff;text-shadow:0 0 3px var(--ink),0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);width:158px;position:relative}
+#info b{display:block;font-size:15px;line-height:1.15}
+#info .n{font-weight:900;font-size:36px;line-height:1;font-variant-numeric:tabular-nums}
+#info .n i{font:700 14px Overpass,Arial,sans-serif;margin-left:4px}
+#info .s{font-size:14px;line-height:1.25;font-weight:700}
+.bar{height:9px;border-radius:5px;background:var(--ink);padding:2px;margin:4px 0 3px;width:130px}
+.bar i{display:block;height:5px;border-radius:3px;background:var(--mus);width:0}
+#menu{right:10px;top:10px;display:grid;grid-template-columns:46px 46px;gap:8px}
+#menu button{width:46px;height:46px;border-radius:12px;background:var(--blue);color:#fff;box-shadow:inset 0 0 0 2px var(--blue),inset 0 0 0 4px #fff,0 3px 0 #0003;display:grid;place-items:center}
+#menu svg{width:24px;height:24px}
+#menu button{position:relative}
+#menu button>i,.skills i{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--mus);color:var(--ink);font:900 14px/24px Overpass,Arial,sans-serif;box-shadow:0 0 0 2px var(--ink);text-align:center;padding:0 5px}
+#limit{width:54px;height:54px;border-radius:50%;background:#fff;border:7px solid var(--red);font-weight:900;font-size:21px;display:grid;place-items:center;line-height:1;padding-top:3px;position:absolute;left:112px;top:12px;color:var(--ink);text-shadow:none}
+#task{left:50%;transform:translateX(-50%);top:124px;width:min(360px,calc(100cqw - 24px));padding:12px 16px 10px;text-align:center;line-height:1.2}
+#task small{display:flex;justify-content:center;gap:12px;font-size:14px;font-weight:500;opacity:.95}
+#task b{display:block;font-size:17px}
+#task button{position:absolute;right:-4px;top:-14px;background:var(--white);color:var(--ink);border-radius:10px;padding:7px 11px 4px;font-size:14px;min-height:32px;box-shadow:0 0 0 2px var(--ink)}
+#say{left:50%;top:222px;transform:translateX(-50%);width:max-content;max-width:min(330px,calc(100cqw - 32px));background:var(--white);border:3px solid var(--ink);border-radius:12px;padding:9px 14px 6px;text-align:center;line-height:1.25;opacity:0;transition:opacity .2s}
+#say.on{opacity:1}
+#game:has(#wheel:not([hidden])) #say{opacity:0}
+#big{left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);width:max-content;max-width:calc(100cqw - 32px);background:var(--mus);border:4px solid var(--ink);border-radius:16px;padding:15px 24px 10px;text-align:center;opacity:0;transition:.22s;box-shadow:0 6px 0 var(--ink)}
+/* small pop-ups beside you when a gate or a pole earns experience */
+#pops{position:absolute;z-index:7;pointer-events:none;color:var(--ink);left:58%;top:26%;display:flex;flex-direction:column;gap:7px;align-items:flex-start}#pops div{background:var(--white);border:3px solid var(--ink);border-radius:12px;padding:7px 13px 4px;box-shadow:0 4px 0 #0003;animation:pop 1.7s both;white-space:nowrap;line-height:1.15}#pops b{display:block;font-weight:900;font-size:19px;color:var(--blue)}#pops span{font-weight:700;font-size:14px}@keyframes pop{0%{opacity:0;transform:translateY(16px) scale(.85)}9%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}@media (prefers-reduced-motion:reduce){@keyframes pop{0%,100%{opacity:0}9%,80%{opacity:1}}}
+#big.on{opacity:1;transform:translate(-50%,-50%)}
+#game:has(#big.on) #pops{top:calc(30% + 66px)}
+#big b{display:block;font-weight:900;font-size:27px;line-height:1.05}
+#gauge{left:50%;bottom:32%;transform:translateX(-50%);width:210px;text-align:center}
+#gauge svg{width:100%;display:block;overflow:visible}
+#sight{position:absolute;top:0;left:calc(-1*var(--sl));width:calc(100% + var(--sl) + var(--sr));height:100%;pointer-events:none}#sight text{font:900 14px Overpass,Arial,sans-serif;fill:#fff;stroke:#2a1e3d;stroke-width:4px;paint-order:stroke}#sight .big{font-size:20px}
+#pad .lit{background:var(--green);color:#fff}
+#meter{left:calc(168px + var(--sl));right:calc(258px + var(--sr));bottom:20px;max-width:400px;margin:0 auto;height:30px;border-radius:8px;background:var(--white);box-shadow:0 0 0 3px var(--ink),0 4px 0 3px #0003}
+#meter i{position:absolute;top:0;bottom:0}#meter .z{background:var(--green)}#meter .f{background:linear-gradient(90deg,#fbe08f,var(--mus) 60%,#ee7a3c);box-shadow:-2px 0 0 var(--ink)}#meter .p{width:4px;margin-left:-2px;background:var(--blue);top:-9px}#meter .p::after{content:"";position:absolute;left:4px;top:0;border:6px solid transparent;border-left:11px solid var(--blue);border-right:0}#meter .m{width:7px;margin-left:-3.5px;top:-6px;bottom:-6px;border-radius:4px;background:var(--red);box-shadow:0 0 0 2px var(--ink)}
+#stam{left:50%;bottom:31%;transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;color:#fff;font-weight:900;font-size:15px;line-height:1.2;text-shadow:0 0 3px var(--ink),0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink)}
+#stam.on{opacity:1}#stam.wet{bottom:26px}
+#stam div{height:18px;border-radius:9px;background:var(--ink);padding:4px;box-shadow:0 0 0 2px #fff}
+#stam i{display:block;height:10px;border-radius:5px;background:#46c96f}
+#stam.mid i{background:var(--mus)}#stam.low i{background:#ff5a47}
+@keyframes blink{50%{opacity:.35}}#stam.low i{animation:blink .5s infinite}
+#side{right:10px;top:312px;color:#fff;font-weight:700;font-size:14px;text-align:right}
+#side .row{display:flex;gap:7px;align-items:center;justify-content:flex-end;height:24px;text-shadow:0 0 3px var(--ink),0 1px 0 var(--ink),1px 0 var(--ink),-1px 0 var(--ink)}
+#side .row:has(.face){height:auto}#side .row svg.face{width:78px;height:78px;margin:2px 0}#side .row svg:not(.face){width:20px;height:20px;filter:drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink))}
+#side .now{color:var(--mus)}
+@container game (max-height:480px){#side{right:auto;left:10px;top:122px;text-align:left}#side .row{justify-content:flex-start}#side .row:has(.face){position:absolute;top:-6px;left:calc(100cqw - 106px - var(--sl) - var(--sr))}#task{top:12px;left:63%;width:300px}#say{top:98px;left:56%}}
+@container game (min-width:760px) and (min-height:481px){#side{top:130px}}
+@container game (min-width:760px) and (min-height:481px){#task{top:12px}#say{top:112px}#mini{width:120px;height:120px}}
+</style>
+<div id="hud" hidden>
+  <div id="dash"><button id="mini" aria-label="Open the map"><canvas width="184" height="184"></canvas></button><div id="info"><b></b><div class="n"><span></span><i></i></div><div class="bar"><i></i></div><div class="s"></div><div id="limit" hidden></div></div></div>
+  <div id="menu">
+    <button id="bPass" aria-label="Passport: gear and licences"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3.4"/><path d="M8.5 17h7"/></svg></button>
+    <button id="bWork" aria-label="Work, money and shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18M12 12v3"/></svg></button>
+    <button id="bTree" aria-label="Skill trees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.600"/><circle cx="5" cy="19" r="2.600"/><circle cx="12" cy="19" r="2.600"/><circle cx="19" cy="19" r="2.600"/><path d="M12 7.600v8.800M12 12H5v4.400M12 12h7v4.400"/></svg><i hidden></i></button>
+    <button id="bPals" aria-label="Together: friends, races, leaderboard and pass and play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8.5" cy="8" r="3.4"/><path d="M2.500 20c0-4 2.500-6.500 6-6.500s6 2.500 6 6.500M15 4.900a3.400 3.400 0 0 1 0 6.200M17 13.900c2.700.8 4.500 3 4.500 6.100"/></svg><i hidden></i></button>
+    <button id="bLook" aria-label="Settings: cel shading, experience and sound"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/><path d="M12 6.5a5.5 5.5 0 0 0 0 11z" fill="currentColor" opacity=".45"/></svg></button>
+  </div>
+  <div id="task" class="plate" hidden><small><span></span><span></span></small><b></b><button id="bQuit">Quit test</button></div>
+  <div id="side" hidden></div>
+  <div id="say" role="status"></div>
+  <div id="big" role="status"><b></b><span></span></div>
+  <div id="tags"></div>
+  <svg id="sight" aria-hidden="true"></svg>
+  <div id="meter" hidden><i class="z"></i><i class="f"></i><i class="p"></i><i class="m"></i></div>
+  <div id="stam">Stamina<div><i></i></div></div>
+  <div id="gauge" hidden><svg viewBox="0 0 210 92"><g fill="none" stroke-width="17"><path d="M15 90A90 90 0 0 1 195 90" stroke="#2a1e3d" stroke-width="23"/><path d="M15 90A90 90 0 0 1 195 90" stroke="#d93a30"/><path d="M34.700 34.300A90 90 0 0 1 175.300 34.300" stroke="#f7bd3f"/><path d="M74.200 5.400A90 90 0 0 1 135.800 5.400" stroke="#2f9e6a"/></g><g id="needle"><path d="M105 0L99 88h12z" fill="#fffaf0" stroke="#2a1e3d" stroke-width="3" stroke-linejoin="round"/></g><g font-size="15" font-weight="900" fill="#fffaf0" stroke="#2a1e3d" stroke-width="4" paint-order="stroke" stroke-linejoin="round" text-anchor="middle"><text x="16" y="110">back</text><text x="194" y="110">front</text></g></svg></div>
+</div>
+
+<style>
+#stick{position:absolute;left:calc(26px + var(--sl));bottom:34px;width:126px;height:126px;border-radius:50%;background:#fffaf02e;border:3px solid #fffaf0c0;pointer-events:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--white);border:3px solid var(--ink)}
+.touch #stick.on{display:block}
+#pad{position:absolute;right:calc(12px + var(--sr));bottom:26px;display:flex;flex-wrap:wrap-reverse;justify-content:flex-end;gap:10px;width:212px;pointer-events:none}
+#pad button{pointer-events:auto;touch-action:none;width:64px;height:64px;border-radius:50%;background:var(--white);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:14px;line-height:1;display:grid;place-content:center;padding-top:3px}
+#pad button.on{transform:translateY(3px);box-shadow:0 1px 0 var(--ink);background:var(--mus)}
+#pad .main{width:80px;height:80px;background:var(--mus);font-size:17px}
+#pad .stop{background:var(--red);color:#fff}
+#pad .big{width:86px;height:86px;font-size:18px}
+#pad .wide{width:auto;max-width:212px;height:50px;border-radius:25px;padding:3px 18px 0;background:var(--blue);color:#fff;font-size:16px}
+#pad .lock{background:#d8d2de;color:#5c5272;font-size:13px}
+@container game (max-width:375px){#pad{width:190px;gap:8px}#pad button{width:58px;height:58px}#pad .main{width:74px;height:74px}}
+#pad .long{font-size:13px}#pad .main.long{font-size:15px}
+#pad small{font-weight:500;font-size:13px}
+#pad button:not(.wide) span{max-width:60px;text-align:center}
+#pad kbd{display:none;font:500 13px Overpass,Arial;opacity:.75}
+body:not(.touch) #pad kbd{display:block}
+kbd.cx{display:none;place-content:center;min-width:23px;height:23px;padding:2px 5px 0;border-radius:12px;background:var(--ink);color:#fff;border:2px solid #fff;box-shadow:0 0 0 2px var(--ink);font:900 13px/1 Overpass,Arial,sans-serif;white-space:nowrap}
+.xbox kbd.cx,.key kbd.cx{display:inline-grid}kbd.xA{background:#3f8f2b}kbd.xB{background:#c8322a}kbd.xX{background:#1f62c4}kbd.xY{background:#f3b515;color:var(--ink)}kbd.cx svg{width:12px;height:12px}
+.xbox #pad button{position:relative}.xbox #pad kbd.cx{display:inline-grid;position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);opacity:1;font:900 13px/1 Overpass,Arial,sans-serif}.xbox #pad button.on kbd.cx{bottom:-8px}.xbox #pad{row-gap:17px}
+.lr{display:none;margin-left:auto;gap:8px}.xbox .lr{display:flex}#panel .btn.x kbd.cx{margin-left:8px}
+.pf,button.pf:focus-visible,input.pf:focus-visible{outline:4px solid var(--ink)!important;outline-offset:3px;box-shadow:0 0 0 3px #fff!important}
+#post .pf,#post button.pf:first-child{background:var(--ink);color:#fff;transform:scale(1.05)}
+.key{display:flex;align-items:center;gap:14px;padding:7px 0;border-bottom:2px solid #2a1e3d1f}.key span{flex:0 0 118px;display:flex;gap:9px;padding-left:3px}.key b{font-weight:500;line-height:1.25}
+@container game (max-height:480px){#stick{bottom:18px}#pad{bottom:14px;width:300px}#gauge{bottom:22%;width:170px}}
+</style>
+<div id="stick"><i></i></div>
+<div id="pad" hidden></div>
+
+<style>
+#panel{position:absolute;inset:0;display:grid;place-items:center;background:#2a1e3d73;padding:12px}
+#panel.see{background:none;place-items:end center}
+#panel>div{background:var(--white);border:4px solid var(--ink);border-radius:18px;width:min(560px,100%);max-height:min(720px,calc(100cqh - 24px));overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 18px 18px}
+#panel.see>div{max-height:58cqh}
+#panel header{position:sticky;top:0;z-index:2;margin:0 -18px 12px;padding:13px 14px 9px 18px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#panel h2{margin:0;font-weight:900;font-size:26px;line-height:1.1}
+#panel h3{margin:20px 0 4px;font-size:18px;font-weight:900}
+#panel p{margin:6px 0 12px}
+.btn{min-height:46px;padding:5px 18px 2px;border-radius:12px;background:var(--mus);box-shadow:inset 0 0 0 2px var(--ink);font-size:16px}
+.btn.quiet{background:none}
+.btn.x{background:#fff;color:var(--ink);min-height:40px;padding:4px 14px 1px}
+.row1{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:2px solid #2a1e3d1f}
+.row1>svg{width:44px;height:44px;padding:7px;border-radius:10px;background:var(--blue);color:#fff}
+.row1.no>svg{background:#b9b1c2}
+.row1 b{display:block;font-size:17px;line-height:1.15}
+.row1 span{font-size:14px;line-height:1.25;display:block}
+.pips{display:flex;gap:4px;margin:5px 0 3px}
+.pips i{flex:1;height:8px;border-radius:4px;background:#2a1e3d26;overflow:hidden;max-width:52px}
+.pips i::before{content:"";display:block;height:100%;width:var(--w,0%);background:var(--green)}
+.ans{display:grid;gap:9px;margin:14px 0}
+.ans button{min-height:52px;text-align:left;padding:9px 16px 6px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--ink);line-height:1.2}
+.ans .yes{background:var(--green);color:#fff}.ans .bad{background:var(--red);color:#fff}
+.dots{display:flex;gap:5px;margin:0 0 10px}.dots i{flex:1;height:8px;border-radius:4px;background:#2a1e3d26}.dots .y{background:var(--green)}.dots .n{background:var(--red)}.dots .now{background:var(--ink)}
+.sig{display:block;height:118px;margin:4px auto 10px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.card{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:center;background:linear-gradient(115deg,#cfe6ee 60%,#e7d9ef);border-radius:14px;box-shadow:inset 0 0 0 3px var(--ink);padding:18px;margin:6px 0 14px;overflow:hidden}
+.card svg{width:96px;height:96px;background:var(--blue);color:#fff;border-radius:12px;padding:12px}
+.card b{display:block;font-weight:900;font-size:28px;line-height:1}
+.card em{position:absolute;right:14px;bottom:10px;font-style:normal;font-weight:900;font-size:19px;color:var(--red);border:3px solid var(--red);border-radius:8px;padding:5px 9px 1px;transform:rotate(-9deg)}
+#map{position:relative;border-radius:10px;overflow:hidden;box-shadow:0 0 0 3px var(--ink);aspect-ratio:1}
+#map canvas{width:100%;height:100%;display:block}
+#map .pins{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#map button::after{content:"";position:absolute;inset:-7px -4px}
+#map button{position:absolute;transform:translate(-50%,-50%);min-height:28px;padding:5px 8px 2px;border-radius:8px;background:var(--blue);color:#fff;font-size:13px;line-height:1.05;box-shadow:0 0 0 2px #fff;white-space:nowrap}
+#map .me{position:absolute;width:22px;height:22px;margin:-11px;pointer-events:none}
+/* work and shop */
+.purse{display:flex;align-items:center;justify-content:space-between;gap:12px}.purse>b{font-weight:900;font-size:36px;line-height:1}
+.dye{border-top:2px solid #2a1e3d1f;padding:9px 0}.dye b{display:block;margin-bottom:6px}.dye div{display:flex;flex-wrap:wrap;gap:8px}
+.dye button{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--ink)}.dye .on{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 3px var(--white),0 0 0 6px var(--blue)}
+/* names floating over players */
+#tags{inset:0 calc(-1*var(--sr)) 0 calc(-1*var(--sl));overflow:hidden}#tags button{position:absolute;transform:translate(-50%,-100%);color:var(--mus);font-weight:900;font-size:17px;line-height:1;text-shadow:0 0 3px var(--ink),0 2px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink),0 -2px 0 var(--ink);white-space:nowrap}#tags .vit{width:18px;height:18px;border:3px solid #7fe08a;border-radius:50%;box-shadow:0 0 0 2px var(--ink),inset 0 0 0 2px var(--ink);transform:translate(-50%,-50%);background:none}#tags .hit{font-size:30px;color:#fff}#tags .hit.good{color:var(--mus);font-size:36px}#tags .tap{pointer-events:auto;touch-action:none;color:var(--ink);text-shadow:none;background:var(--mus);border:3px solid var(--ink);border-radius:50%;width:44px;height:44px;padding-top:3px;font-size:20px}#tags .pal{color:#fff;font-size:16px;transform:translate(-50%,-100%)}#tags .aim{width:34px;height:34px;border:4px solid #fff;border-radius:50%;box-shadow:0 0 0 3px var(--ink),inset 0 0 0 2px var(--ink);transform:translate(-50%,-50%)}#tags .mole{width:78px;height:78px;background:none;border:0;transform:translate(-50%,-50%);font-size:30px;color:#fff;text-shadow:0 0 3px var(--ink),0 3px 0 var(--ink),3px 0 0 var(--ink),-3px 0 0 var(--ink)}#tags .bar{background:var(--white)}#tags .bar.ok{background:#9be0ae}#tags .bar.open{background:#f08a7c}#tags .shout{font-size:32px;color:#fff}#tags .shut{background:#f4c9c4}#tags .free{background:#9be0ae}
+/* ride wheel */
+#wheel{position:absolute;inset:0;z-index:5;background:#2a1e3d73;display:grid;place-items:center;touch-action:none}#wheel[hidden]{display:none}#wheel .disc{position:relative;width:min(94cqh,94cqw,400px);aspect-ratio:1}#wheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#wheel path{fill:var(--white);stroke:var(--ink);stroke-width:3}#wheel path.cur{fill:#9be0ae}#wheel path.on{fill:var(--mus)}#wheel .tray div{position:absolute;width:11%;aspect-ratio:1;transform:translate(-50%,-50%);color:var(--ink);pointer-events:none}#wheel .tray .on{transform:translate(-50%,-50%) scale(1.25)}#wheel .tray svg{position:static}#wheel .mid{position:absolute;inset:32.5%;border-radius:50%;background:var(--blue);color:#fff;border:3px solid var(--ink);display:grid;place-content:center;text-align:center;line-height:1.1;padding:6px}#wheel .mid b{font-weight:900;font-size:17px}#wheel .mid span{font-weight:500;font-size:14px;margin-top:3px}
+/* scorecard */
+.card9{display:grid;grid-template-columns:1.5fr repeat(calc(var(--n) - 2),1fr) 1.4fr;gap:3px}.card9 i{font-style:normal;text-align:center;padding:8px 2px 5px;background:#2a1e3d12;border-radius:6px;font-weight:700}.card9 .h{background:var(--blue);color:#fff}.card9 .y{background:var(--mus);font-weight:900}.card9 .u{background:var(--green);color:#fff}.card9 .o{background:#f4c9c4}
+/* fish */
+.fishc{display:grid;place-items:center;background:#bfe6f2;border-radius:14px;box-shadow:inset 0 0 0 3px var(--ink);padding:14px;margin-bottom:12px}.fsh{display:block}
+.rule{position:relative;height:26px;border-radius:8px;background:repeating-linear-gradient(90deg,#fff 0 9%,#e7dfd0 9% 10%);box-shadow:inset 0 0 0 2px var(--ink)}
+.rule i{display:block;height:100%;border-radius:8px;background:var(--mus);box-shadow:inset 0 0 0 2px var(--ink);font-style:normal;text-align:right}.rule b{padding:0 8px;line-height:29px;white-space:nowrap}
+.rule u{position:absolute;top:-6px;bottom:-6px;width:5px;margin-left:-2px;background:var(--red);border-radius:3px}
+.row1>i{width:0}
+/* skill trees */
+.skills{display:flex;gap:10px;overflow-x:auto;touch-action:pan-x;margin:0 -18px 10px;padding:8px 18px 6px;scrollbar-width:none}
+.skills::-webkit-scrollbar{display:none}
+.skills button{position:relative;flex:none;width:48px;height:48px;border-radius:12px;padding:9px;color:var(--blue);box-shadow:inset 0 0 0 2px var(--blue)}
+.skills .on{background:var(--blue);color:#fff}
+.sk{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sk b{display:block;font-size:22px;font-weight:900;line-height:1.1}.sk span{font-size:14px}
+.sk em{flex:none;font-style:normal;font-weight:900;font-size:17px;background:var(--mus);border-radius:10px;padding:6px 11px 2px;box-shadow:inset 0 0 0 2px var(--ink)}
+.bar.wide{width:100%;margin:8px 0 6px}
+#panel .tip{margin:0 0 12px;font-size:14px;line-height:1.25}
+.tree{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}
+.root{grid-column:1/-1;justify-self:center;width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;padding:12px;box-shadow:0 0 0 3px var(--ink);position:relative;z-index:1}
+.tree::before{content:"";position:absolute;top:56px;left:calc(16.666% - 4px);right:calc(16.666% - 4px);height:14px;border:4px solid var(--ink);border-bottom:0;border-radius:10px 10px 0 0;top:66px}
+.tree::after{content:"";position:absolute;left:50%;margin-left:-2px;width:4px;height:26px;top:54px;background:var(--ink)}
+.col{display:flex;flex-direction:column;align-items:stretch;padding-top:22px}
+.col h4{position:relative;z-index:1;background:var(--white);margin:0;font-size:15px;line-height:1.2;text-align:center;font-weight:900}
+.col button{position:relative;min-height:52px;margin-top:18px;padding:6px 6px 3px;border-radius:12px;font-size:14px;line-height:1.1;box-shadow:inset 0 0 0 2px var(--ink);background:#fff}
+.col button::before{content:"";position:absolute;left:50%;top:-18px;height:18px;width:4px;margin-left:-2px;background:var(--ink)}
+.col h4+button{margin-top:6px}.col h4+button::before{display:none}
+.col .no{background:#e4dee6;color:#5c5272;box-shadow:inset 0 0 0 2px #a59bb0}
+.col .no::before{background:#a59bb0}
+.col .got{background:var(--green);color:#fff}
+.col .can{background:var(--mus)}
+.col .sel{outline:3px solid var(--blue);outline-offset:2px}
+.pick:last-child{margin-bottom:-18px!important}
+.pick{position:sticky;bottom:0;z-index:2;margin:16px -18px 0;padding:12px 18px;min-height:84px;background:#cfe6ee;border-top:3px solid var(--ink);display:flex;gap:12px;align-items:center;justify-content:space-between}
+.pick b{display:block;font-size:18px;font-weight:900;line-height:1.1}.pick span{font-size:15px;line-height:1.25;display:block}.pick u{text-decoration:none;font-weight:700}
+.pick .btn{flex:none}
+@container game (max-height:480px){.pick{position:static}}
+@container game (min-width:600px) and (min-height:481px){.skills{flex-wrap:wrap}}
+.sl{display:grid;grid-template-columns:118px minmax(0,1fr) 62px;gap:10px;align-items:center;min-height:44px;font-weight:700;font-size:15px}
+.sl output{font-weight:500;text-align:right;font-size:14px}
+input[type=range]{width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;touch-action:pan-x}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border-radius:50%;background:var(--mus);border:3px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--mus);border:3px solid var(--ink)}
+.pat{height:12px;border-radius:6px;background:#2a1e3d22;overflow:hidden}.pat i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ee7a3c,var(--mus) 35%,var(--green));transform-origin:0 0;animation:pat var(--s) linear forwards}@keyframes pat{to{transform:scaleX(0)}}
+.nm{display:flex;gap:10px;align-items:center;font-weight:700;margin:0 0 10px}.nm span{flex:none}.nm input{flex:1;font:500 17px Overpass,Arial,sans-serif;height:46px;padding:4px 14px 0;border:0;border-radius:12px;background:var(--white);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);user-select:text;-webkit-user-select:text}.nm input:focus{outline:3px solid var(--mus);outline-offset:1px}.nm .miss{box-shadow:inset 0 0 0 3px var(--red)}.nms{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-top:12px}.hues{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}.hues button{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink)}.hues .on{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 4px var(--mus)}.hue{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;box-shadow:0 0 0 2px var(--ink);vertical-align:-1px}.lb{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px 7px;border-top:2px solid #2a1e3d1f;font-size:17px}.lb b{font-weight:900}.lb em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}.lb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lb.me{background:#f7bd3f55;border-radius:10px}#bds{flex-wrap:nowrap;overflow-x:auto;margin:0 -4px;padding:4px}#bds button{flex:none}.two{display:grid;gap:8px}claude-share[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:4px 15px 1px;border-radius:22px;box-shadow:inset 0 0 0 2px var(--ink)}
+.chips .on{background:var(--ink);color:#fff}
+.chk{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:700}
+.chk input{width:24px;height:24px;margin:0;accent-color:var(--blue)}
+@container game (max-width:420px){.sl{grid-template-columns:104px minmax(0,1fr) 54px}}
+/* short, wide screens: every phone */
+@container game (max-height:560px){
+#say{top:12px;left:calc(50% + 70px);max-width:min(330px,calc(100cqw - 390px))}#task:not([hidden])~#say{top:98px}
+#panel{padding:8px 12px}#panel>div{width:min(720px,100%);max-height:calc(100cqh - 16px)}#panel header{padding:8px 12px 5px 18px;margin-bottom:10px}#panel h2{font-size:22px}
+#panel.see{padding:0;place-items:stretch end}#panel.see>div{width:min(400px,58cqw);max-height:none;height:100cqh;border-radius:18px 0 0 18px;border-right:0}
+#panel>div.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:20px;align-content:start}.two>header,.two>.skills{grid-column:1/-1}.two>*{grid-column:1}.two>.tree{grid-column:2;grid-row:3/9;align-self:start;margin-top:-6px}
+.two .root{width:40px;height:40px;padding:8px}.two .tree::after{top:38px;height:20px}.two .tree::before{top:50px}.two .col button{min-height:44px;margin-top:14px}.two .col button::before{top:-14px;height:14px}.two .col h4+button{margin-top:4px}
+.two .pick,.two .pick:last-child{position:static;margin:4px 0 0!important;border:0;border-radius:12px;padding:12px 14px;flex-wrap:wrap;align-self:start}.two .skills{margin-bottom:4px}
+.sig{height:88px;margin:0 auto 8px}
+#map{max-width:620px;margin:0 auto}
+}
+</style>
+<div id="wheel" hidden role="dialog" aria-label="Choose a ride"><div class="disc"><svg viewBox="-180 -180 360 360" aria-hidden="true"></svg><div class="tray"></div><div class="mid" role="status"><b></b><span></span></div></div></div>
+<div id="panel" hidden><div role="dialog" aria-modal="true"></div></div>
+<div id="pops" role="status"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
