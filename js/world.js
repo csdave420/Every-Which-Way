@@ -170,6 +170,7 @@ for (const p of rail.P) paint(p.x, p.z, 3, 6);
 for (const r of roads) for (const p of r.P) paint(p.x, p.z, r.w / 2 + .5, r.name === 'field' ? 7 : 1);
 for (const p of promenade.P) paint(p.x, p.z, 5.5, 2);
 export const DIRT = { x0: -128, x1: 74, z: 302 }; paintRect(DIRT.x0, DIRT.z - 6, DIRT.x1, DIRT.z + 6, 7);
+export const YARD = { x0: 12, z0: -240, x1: 122, z1: -168, x: 67, z: -204, y: 8 }; paintRect(YARD.x0, YARD.z0, YARD.x1, YARD.z1, 2);
 paintRect(-916, -330, -884, 330, 1); paint(FIELD.x, FIELD.z, 1, 0);
 
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { // the banks rise to meet the bridge
@@ -333,7 +334,7 @@ function building(B, x, z, w, d, h, col, y = BASE) {
   if (rand() > .5) B.box(PAL.steel, x + w * .2, y + h + 1.4, z - d * .15, 3, 2, 2.4); else B.cyl(PAL.brick, x - w * .2, y + h + 2, z, 1.4, 3);
 }
 export const trees = [];
-const plant = (x, z, k, s) => { if (Math.abs(z - GORGE.z) < 15 && x > GORGE.a - 40 && x < GORGE.b + 46) return; trees.push([x, z, k, s]); const h = heightAt(x, z), o = addCyl(x, z, .35 * s, h - 1, h + (k ? 7.1 : 5.9) * s); o.tree = k; o.s = s; o.base = h; };
+const plant = (x, z, k, s) => { if (x > YARD.x0 - 5 && x < YARD.x1 + 5 && z > YARD.z0 - 5 && z < YARD.z1 + 5) return; if (Math.abs(z - GORGE.z) < 15 && x > GORGE.a - 40 && x < GORGE.b + 46) return; trees.push([x, z, k, s]); const h = heightAt(x, z), o = addCyl(x, z, .35 * s, h - 1, h + (k ? 7.1 : 5.9) * s); o.tree = k; o.s = s; o.base = h; };
 
 export const rails = []; // [ax, ay, az, bx, by, bz] of anything you can grind
 export function rail3(B, ax, ay, az, bx, by, bz, col = PAL.steel) {
@@ -342,7 +343,7 @@ export function rail3(B, ax, ay, az, bx, by, bz, col = PAL.steel) {
 }
 export const TOWER = { x: -40, z: -40, top: BASE + 126, doorZ: -24 };
 export const ramps = [];
-function ramp(B, x, z, yaw, len, wid, h, pow, col, y = BASE) {
+export function ramp(B, x, z, yaw, len, wid, h, pow, col, y = BASE) {
   addRamp(x, z, yaw, len, wid, h, pow, y); ramps.push([x, z]);
   const n = pow > 1 ? 8 : 1, pts = [[len / 2, 0], [-len / 2, 0]]; for (let i = 1; i <= n; i++) pts.push([-len / 2 + len * i / n, h * Math.pow(i / n, pow)]);
   const b = new Builder().prism(col, pts, wid), g = b.build(); B.mgeo(g, col, new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z));

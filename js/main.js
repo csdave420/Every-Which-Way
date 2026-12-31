@@ -31,6 +31,9 @@ import './meal.js';
 import * as OW from './own.js';
 import * as ST from './store.js';
 import './till.js';
+import * as RU from './runs.js';
+import * as YD from './yard.js';
+import { trickHud } from './trickui.js';
 import * as NW from './net.js';
 import * as RC from './race.js';
 import './social.js';
@@ -103,7 +106,7 @@ $('#post').onclick = e => { const b = e.target.closest('button'); if (b && !b.di
 
 /* ---------- loop ---------- */
 let last = 0, slow = 0, frames = 0, calm = 1e9;
-export function sim(dt) { UI.input(); FD.hold(); YE.seasonTick(dt); if (G.mode === 'title') { G.t += dt; titleTick(dt); weather(dt, 1); PL.G.inp.hit = {}; return; } const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { PL.step(dt / n); TS.tick(dt / n); JB.jobTick(dt / n); SN.slalomStep(dt / n); SW.swimTick(dt / n); HU.huntTick(dt / n); FR.fairTick(dt / n); CW.crewTick(dt / n); RC.raceTick(dt / n); FT.fitTick(dt / n); FD.foodTick(dt / n); if (save.eco !== 1 && G.mode === 'foot' && !UI.isOpen() && !G.testing) { if (save.eco === 0) G.onEra(); else { save.eco = 1; G.dirty = true; } } if (G.paused) break; } }
+export function sim(dt) { UI.input(); FD.hold(); YE.seasonTick(dt); if (G.mode === 'title') { G.t += dt; titleTick(dt); weather(dt, 1); PL.G.inp.hit = {}; return; } const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { PL.step(dt / n); TS.tick(dt / n); JB.jobTick(dt / n); SN.slalomStep(dt / n); SW.swimTick(dt / n); HU.huntTick(dt / n); FR.fairTick(dt / n); CW.crewTick(dt / n); RC.raceTick(dt / n); RU.runTick(dt / n); FT.fitTick(dt / n); FD.foodTick(dt / n); if (save.eco !== 1 && !G.running && G.mode === 'foot' && !UI.isOpen() && !G.testing) { if (save.eco === 0) G.onEra(); else { save.eco = 1; G.dirty = true; } } if (G.paused) break; } }
 const move = new THREE.Vector3(), here = {};
 function breeze(dt) { // wisps only while you're in the air
   const m = G.mode, v = G.veh, up = m === 'fly' ? v.air || v.v > 8 : m === 'balloon' || m === 'chute' || m === 'fall' || m === 'kite' || (m === 'boat' && v.type === 'sail') || SKY.flyingBag(); if (m === 'fly') { windAt(v.x, v.y, v.z, here); move.set(Math.sin(v.yaw) * v.v + here.x, v.vy ?? 0, Math.cos(v.yaw) * v.v + here.z); } else if (m === 'chute' || m === 'fall' || m === 'hang') move.copy(G.vel); else move.set(0, 0, 0);
@@ -121,4 +124,5 @@ function boot(d) {
 }
 const hot = window.claude?.hot; try { hot?.snapshot(() => G.mode === 'title' ? {} : { x: G.p.x, y: ['foot', 'roll', 'kite', 'golf'].includes(G.mode) ? G.p.y : undefined, z: G.p.z, yaw: G.yaw, gear: G.gear }); } catch { }
 const go = d => { try { boot(d ?? {}); } catch (e) { console.error(e); $('#play').textContent = 'This browser can’t run the game'; } }; hot?.ready ? hot.ready(go) : go(hot?.data ?? {});
-window.EWW = { OW, ST, FT, FD, YE, NW, RC, MW, CW, FR, BJ, HU, AR, XBX, DS, SPT, PK, SW, GOLF, SN, JB, SEA, SKY, G, SK, WIND, PL, W, TS, UI, sim, draw, cam, look, applyLook, start, R };
+G.onTrickHud = trickHud;
+window.EWW = { RU, YD, OW, ST, FT, FD, YE, NW, RC, MW, CW, FR, BJ, HU, AR, XBX, DS, SPT, PK, SW, GOLF, SN, JB, SEA, SKY, G, SK, WIND, PL, W, TS, UI, sim, draw, cam, look, applyLook, start, R };
