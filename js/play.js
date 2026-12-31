@@ -240,7 +240,8 @@ export const TRICKS = { // a: held in the air, b and c: tapped, each with a vers
 };
 const GRINDS = { skate: { '': '50-50', up: 'Nosegrind', down: '5-0', left: 'Boardslide', right: 'Lipslide' }, bmx: { '': 'Double peg', up: 'Toothpick', down: 'Icepick', left: 'Feeble', right: 'Smith' }, slide: { '': '50-50', up: 'Nose slide', down: 'Tail slide', left: 'Boardslide', right: 'Lipslide' } };
 export const RUSH = { v: 0, full: 0 }; // fills as you land tricks; full, it lets you do the wild ones
-const way = set => set[pressed()] ?? set[''], rush = n => { if (RUSH.full > 0) { RUSH.full = Math.min(24, RUSH.full + n * 6); return; } RUSH.v = Math.min(1, RUSH.v + n); if (RUSH.v >= 1) { RUSH.full = 20; G.big('Rush!', 'Tap Special in the air or on a rail.'); G.sfx('win'); } };
+const way = set => set[pressed()] ?? set[''], rush = n => { if (RUSH.full > 0) { RUSH.full = Math.min(24, RUSH.full + n * 6); return; } RUSH.v = Math.min(1, RUSH.v + n); if (RUSH.v >= 1) { RUSH.full = 20; G.big('Rush!', GEAR[G.gear]?.slide ? 'Free boost, and Special in the air.' : 'Tap Special in the air or on a rail.'); G.sfx('win'); } };
+G.rushUp = n => { if (RUSH.full <= 0) RUSH.v = Math.min(.97, RUSH.v + n); else RUSH.full = Math.min(24, RUSH.full + n * 6); };
 export const footed = () => tricking() ? '' : { skate: 'Kick', bike: 'Pedal', bmx: 'Pedal' }[G.gear] ?? ''; // in ride mode these move with a button, not the stick
 export const tricking = () => !!TRICKS[G.gear] && !!save.opt.trick;
 export const CB = { list: [], pts: 0, t: 0 }; // the combo so far, and how long until it's banked
@@ -249,7 +250,7 @@ G.addTrick = (name, pts) => add(name, pts);
 export const multi = () => tricking() ? CB.list.length : new Set(CB.list).size;
 function bank() {
   if (!CB.list.length) return; const n = multi(), total = Math.round(CB.pts * n / 10) * 10, q = G.gear, key = q + 'C', best = save.best[key] ?? 0, names = CB.list.length > 5 ? CB.list.slice(0, 5).join(' + ') + ` + ${CB.list.length - 5} more` : CB.list.join(' + ');
-  CB.list = []; CB.pts = 0; if (tricking()) rush(total / (GEAR[q].slide ? 9000 : 7000)); gain(q, Math.min(total / 90, 45)); if (total > best) { save.best[key] = total; G.dirty = true; } const t = `${total.toLocaleString('en-CA')} points`; if (G.running) { /* the run shows its own score */ } else if (n > 2 || total > 1500) G.big(total > best && best ? `${t}, your best` : t, names); else G.say(`${names}: ${t}`); G.sfx('chime'); G.onCombo?.(total);
+  CB.list = []; CB.pts = 0; if (tricking()) rush(total / (GEAR[q].slide ? 4500 : 7000)); gain(q, Math.min(total / 90, 45)); if (total > best) { save.best[key] = total; G.dirty = true; } const t = `${total.toLocaleString('en-CA')} points`; if (G.running) { /* the run shows its own score */ } else if (n > 2 || total > 1500) G.big(total > best && best ? `${t}, your best` : t, names); else G.say(`${names}: ${t}`); G.sfx('chime'); G.onCombo?.(total);
 }
 const pressed = () => Math.abs(I.y) > Math.abs(I.x) ? I.y > .4 ? 'up' : I.y < -.4 ? 'down' : '' : I.x > .4 ? 'right' : I.x < -.4 ? 'left' : '';
 
@@ -269,9 +270,9 @@ function rolling(dt) {
     const steer = I.x * (r.bal ? .55 : 1), rate = -steer * g.turn * K(q, 'turn', 1.35) * Math.min(1, Math.abs(r.v) / 2.2) / (1 + Math.abs(r.v) * (sl ? .042 : .055)) * Math.sign(r.v || 1);
     let a = 0, f = 0; const low = clamp((7.4 - r.v) / 1.2), hill = !surf.ramp && !r.bal && slope > 0 && slope < .6;
     if (sl) { // gravity does the work: point downhill for speed, turn across the slope or pull back to lose it
-      r.prone = q === 'sled' && I.b.front && has(q, 'front') && !r.bal && r.v > 1; const top = g.max * K(q, 'top', 1, .82) * (r.prone ? 1.18 : 1), push = g.push * K(q, 'legs', 1.35), tuck = I.y > .3 && !r.bal;
+      r.prone = q === 'sled' && I.b.front && has(q, 'front') && !r.bal && r.v > 1; const top = g.max * K(q, 'top', 1, .82) * (r.prone ? 1.18 : 1), push = g.push * K(q, 'legs', 1.35), tuck = I.y > .3 && !r.bal, zip = tr && I.b.ts && !r.bal && (RUSH.full > 0 || RUSH.v > 0); r.zip = damp(r.zip ?? 0, zip ? 1 : 0, 6, dt); if (zip) { if (RUSH.full <= 0) RUSH.v = Math.max(0, RUSH.v - dt * .24); if (Math.random() < dt * 40) puff(P.x - fx * .5, P.y + .12, P.z - fz * .5, 1, .9, .085, 0xffd34d); }
       a = -9.8 * slope / Math.hypot(1, slope) * (hill && slope < .32 && I.y > .12 && mul > .5 ? 1 - low : 1); if (I.y > .12 && r.v < push) a += I.y * g.acc * K(q, 'legs', 1.35) * (1 - Math.max(0, r.v) / push) * (mul > .5 ? 1 : .5); if (I.y < -.2) a += r.v > .15 ? -g.brake * -I.y : r.v > -1.2 ? -2 : 0;
-      a -= Math.sign(r.v) * r.v * r.v * 3.6 / (top * top) * (tuck || r.prone ? 1 : 1.75); a -= Math.sign(r.v) * Math.abs(steer * r.v) * .075 * K(q, 'turn', .5); f = (g.roll + (1 - mul) * 7) * K(q, 'glide', .5);
+      { const T2 = top * (1 + .42 * r.zip); a += r.zip * 7.5 * Math.max(0, 1 - r.v / (T2 * 1.15)); a -= Math.sign(r.v) * r.v * r.v * 3.6 / (T2 * T2) * (tuck || r.prone || r.zip > .5 ? 1 : 1.75); } a -= Math.sign(r.v) * Math.abs(steer * r.v) * .075 * K(q, 'turn', .5); f = (g.roll + (1 - mul) * 7) * K(q, 'glide', .5);
       if (r.v < -2.2) a += (-2.2 - r.v) * 6;
     } else {
       if (r.bal) { a = r.v > 3 ? -r.v * .02 : .8; if (mul < .3) a = -4; }
@@ -327,16 +328,16 @@ function rolling(dt) {
       if (r.spine) { r.spine = false; r.v = Math.max(4, -r.vy * .95); r.vg = -2; }
       if (r.vert) { r.reverted = G.t; G.yaw += r.vyaw; [fx, fz] = face(); r.v = Math.max(3, -r.vy * .95); r.vert = 0; r.vg = -2; }
       if (r.tk && r.tk.t < r.tk.sec * .84) return fall(fx * r.v * .6, 3, fz * r.v * .6, `Landed halfway through a ${r.tk.name.toLowerCase()}.`); if (r.tk) { add(r.tk.name, r.tk.pts); r.tk = null; }
-      if (hit > (sl ? 15 : tr ? 14 : 12.8) || (turns >= 180 && err > (tr ? 1.2 : 1.05))) return fall(fx * r.v * .6, 3, fz * r.v * .6, turns ? 'Landed sideways.' : 'Hard landing.');
+      if (sl && tr && hit > 13) { r.v *= Math.max(.62, 1 - (hit - 13) * .03); G.shake = .22; } if (hit > (sl ? tr ? 27 : 15 : tr ? 14 : 12.8) || (turns >= 180 && err > (tr ? 1.2 : 1.05))) return fall(fx * r.v * .6, 3, fz * r.v * .6, turns ? 'Landed sideways.' : 'Hard landing.');
       if (r.grab) { if (r.grab.t > .16) add(r.grab.name, (80 + 170 * r.grab.t) / 2); r.grab = null; G.say('Let go before you land for full points.'); }
       if (tr) { if (n) add(`${turns}`, 100 * Math.pow(n, 1.4)); else if (r.airT > 1.1 && !CB.list.length) add('Big air', 80 * r.airT); if (CB.list.length) CB.t = LINK(); r.airbest = Math.max(r.airbest ?? 0, r.airT); }
       else if (turns >= 180) { G.say(`${turns} spin`); gain(q, 4 * Math.pow(turns / 180, 1.6)); G.sfx('chime'); } else if (r.airT > .9) gain(q, 2); r.spin = wrap(r.spin * 2) / 2;
-    } else if (P.y - h > 22 && r.vy < -9) { G.vel.set(fx * r.v, r.vy, fz * r.v); drop(); wear(null); return startFall(); }
+    } else if (P.y - h > (sl && tr ? 60 : 22) && r.vy < -9) { G.vel.set(fx * r.v, r.vy, fz * r.v); drop(); wear(null); return startFall(); }
   }
   r.lastY = P.y; const w = r.grind ? null : collide(P, q === 'bike' || q === 'bmx' ? .5 : .38, P.y), c = hitCars(P, .45), n = c ?? w;
   if (tr && !sl && r.air && w && !c && !r.vert && !r.tk && !r.grab && r.v > 3.2 && has(q, 'grind') && w.o.t !== 1 && w.o.t !== 2 && w.o.y1 > P.y + 1 && r.airT > .06 && !(r.wallT > G.t)) { const k = -(w.x * fx + w.z * fz); if (k > .05 && k < .86) { const tx = -w.z, tz = w.x, d = Math.sign(tx * fx + tz * fz) || 1; r.wall = r.wall ?? { t: 0, nx: w.x, nz: w.z, d }; G.yaw = Math.atan2(tx * d, tz * d); r.spin = 0; r.vy = Math.max(r.vy * .3, .6); G.sfx('snap'); return void pose(dt, r, g, q, sl, tr); } }
   if (r.wall) { pose(dt, r, g, q, sl, tr); return; }
-  if (n) { const into = -(n.x * fx + n.z * fz) * r.v; if (into > 7 || (c && Math.abs(c.car.v ?? 0) > 5)) { if (c?.car.stop !== undefined) c.car.stop = 2.5; return fall(n.x * 4, 3, n.z * 4, 'Ouch.'); } if (into > 0) { r.v *= Math.max(0, 1 - into / Math.max(Math.abs(r.v), .1) * 1.1); if (into > 2) G.sfx('bump'); } }
+  if (n) { const into = -(n.x * fx + n.z * fz) * r.v; if (into > 7 || (c && Math.abs(c.car.v ?? 0) > 5)) { if (c?.car.stop !== undefined) c.car.stop = 2.5; return fall(n.x * 4, 3, n.z * 4, 'Ouch.'); } if (into > 0) { r.v *= Math.max(0, 1 - into / Math.max(Math.abs(r.v), .1) * 1.1); if (into > 2) G.sfx('bump'); if (sl && r.v >= 0) { const d = Math.sign(-n.z * fx + n.x * fz) || 1; G.yaw += wrap(Math.atan2(-n.z * d, n.x * d) - G.yaw) * Math.min(1, dt * 7); r.v = Math.max(r.v, 2.5); } } }
   pose(dt, r, g, q, sl, tr);
 }
 function walling(dt, r, q) { // riding along a wall for a moment; jump to kick off it
