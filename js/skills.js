@@ -1,10 +1,10 @@
 // Skill trees. Using something earns experience in it, experience earns points, and points buy skills down each branch.
-export const save = { xp: {}, tree: {}, lic: {}, best: {}, stat: { jumps: 0, riders: 0, climb: 0, warn: 0, aces: 0, goals: 0, wins: 0 }, loot: {}, log: {}, money: 40, moneyAt: 0, jobs: {}, own: {}, paint: {}, home: null, opt: { invert: false, sound: true } };
+export const save = { xp: {}, tree: {}, lic: {}, best: {}, stat: { jumps: 0, riders: 0, climb: 0, warn: 0, aces: 0, goals: 0, wins: 0 }, loot: {}, log: {}, money: 0, moneyAt: 0, jobs: {}, own: {}, paint: {}, home: null, opt: { invert: false, sound: true } };
 
 const wheels = (back, front, legs, glide, third) => ({
   cols: [
     ['Speed', [['legs', legs, 'Pick up speed 35% faster.'], ['glide', glide, 'Lose half as much speed when you stop pushing.'], ['top', 'Racer', 'Top speed goes up by 22%.']]],
-    ['Tricks', [['back', back[0], `Hold Back to balance on your ${back[1]}.`], ['front', front[0], `Hold Front to balance on your ${front[1]}.`], ['jump', 'Jump', 'Tap Jump to hop. Steer in the air to spin.'], ['high', 'High jump', 'Jump 35% harder.']]],
+    ['Tricks', [['jump', 'Jump', 'Tap Jump to hop. Steer in the air to spin.'], ['back', back[0], `Hold Back to balance on your ${back[1]}.`], ['front', front[0], `Hold Front to balance on your ${front[1]}.`], ['high', 'High jump', 'Jump 35% harder.']]],
     ['Control', [['steady', 'Steady', 'The balance needle drifts much more slowly.'], third, ['save', 'Save it', 'Every 10 seconds you can shrug off one fall.']]]
   ]
 });
@@ -12,7 +12,7 @@ const turn = ['turn', 'Tight turns', 'Turn 35% sharper.'];
 // for anything with a trick mode: ride, then the basics in order, then tricks once you can jump
 const tricky = (o) => ({ cols: [
   ['Ride', [['legs', ...o.legs], o.second, ['top', 'Racer', 'Top speed goes up by 22%.'], ['save', 'Save it', 'Every 10 seconds you can shrug off one fall.']]],
-  ['Basics', [['back', o.back[0], `Hold Back to balance on your ${o.back[1]}.`], ['front', o.front[0], `Hold Front to balance on your ${o.front[1]}.`], ['jump', o.jump, 'Tap Jump to leave the ground.'], ['grind', o.grind ?? 'Grind', 'In trick mode, land on a rail to slide along it.']]],
+  ['Basics', [['jump', o.jump, 'Tap Jump to leave the ground.'], ['back', o.back[0], `Hold Back to balance on your ${o.back[1]}.`], ['front', o.front[0], `Hold Front to balance on your ${o.front[1]}.`], ['grind', o.grind ?? 'Grind', 'In trick mode, land on a rail to slide along it.']]],
   ['Tricks', [['grab', o.a[0], o.a[1], 'jump'], ['flip', o.b[0], o.b[1]], ['loop', o.c[0], o.c[1]], ['high', 'Big air', 'Jump 35% harder.']]]
 ] });
 export const TREES = {
@@ -26,11 +26,11 @@ export const TREES = {
   board: { name: 'Snowboard', use: 'Ride', ...tricky({ legs: ['Strong push', 'Push off 35% harder.'], second: ['turn', 'Carving', 'Turn 35% sharper and keep more of your speed.'], back: ['Tail press', 'tail'], front: ['Nose press', 'nose'], jump: 'Ollie', grind: 'Rail slide', a: ['Grab', 'Hold Grab in the air. Push the stick to pick which grab.'], b: ['Backflip', 'Tap Backflip in the air.'], c: ['Front flip', 'Tap Front flip in the air.'] }) },
   sled: { name: 'Sled', use: 'Sled', cols: [
     ['Speed', [['legs', 'Running start', 'Push off 35% harder.'], ['glide', 'Waxed runners', 'Slide with half the drag.'], ['top', 'Racer', 'Top speed goes up by 22%.']]],
-    ['Tricks', [['back', 'Stand up', 'Hold Stand to surf the sled on your feet.'], ['front', 'Belly ride', 'Hold Belly to lie flat, head first, and go 18% faster.'], ['jump', 'Hop', 'Tap Jump to hop. Steer in the air to spin.'], ['high', 'High hop', 'Jump 35% harder.']]],
+    ['Tricks', [['jump', 'Hop', 'Tap Jump to hop. Steer in the air to spin.'], ['back', 'Stand up', 'Hold Stand to surf the sled on your feet.'], ['front', 'Belly ride', 'Hold Belly to lie flat, head first, and go 18% faster.'], ['high', 'High hop', 'Jump 35% harder.']]],
     ['Control', [['turn', 'Sharp steering', 'Turn 35% sharper.'], ['rough', 'Wide runners', 'Slide over grass, sand and dirt too.'], ['save', 'Save it', 'Every 10 seconds you can shrug off one fall.']]]] },
   climb: { name: 'Climbing', use: 'Climb', cols: [
-    ['Stamina', [['sta1', 'Stamina 1', 'Your stamina bar gets 30% longer.'], ['sta2', 'Stamina 2', 'Another 30% longer.'], ['sta3', 'Stamina 3', 'And another 30%.']]],
-    ['Speed', [['fast', 'Fast hands', 'Climb 30% faster.'], ['leap', 'Big leap', 'Leap 50% higher.'], ['wind', 'Second wind', 'Stamina comes back twice as fast.']]],
+    ['Stamina', [['sta1', 'Stamina 1', 'Climb twice as far before you tire. Enough to reach the ledges on the Skyline tower.'], ['sta2', 'Stamina 2', 'Almost twice as far again.'], ['sta3', 'Stamina 3', 'The longest bar, more than six times what you started with.']]],
+    ['Speed', [['leap', 'Big leap', 'Leap 50% higher.'], ['fast', 'Fast hands', 'Climb 30% faster.'], ['wind', 'Second wind', 'Stamina comes back twice as fast.']]],
     ['Grip', [['light', 'Light touch', 'Climbing uses 25% less stamina.'], ['hold', 'Rest grip', 'Hanging still uses no stamina.'], ['gasp', 'Last gasp', 'When you run out, you get one last burst before you slip.']]]] },
   car: { name: 'Car', use: 'Drive', cols: [
     ['Engine', [['pull', 'Quick pull', 'Accelerate 22% harder.'], ['top', 'Top end', 'Top speed goes up by 14%.'], ['boost', 'Boost', 'A Boost button: three seconds of extra power, then a short recharge.']]],
@@ -74,7 +74,7 @@ export const TREES = {
     ['Kite', [['light', 'Light kite', 'Flies in 40% less wind.'], ['steady', 'Long tail', 'Much less wobble in gusts.'], ['lift', 'Big kite', 'Jump and the kite holds you up.']]]] },
   bunch: { name: 'Party balloons', use: 'Float', cols: [
     ['Balloons', [['puff', 'Big breath', 'Blow up balloons twice as fast.'], ['more', 'Bigger bunch', 'Hold 12 balloons instead of 8.'], ['tough', 'Thick rubber', 'They last to 520 m before popping, not 290 m.']]],
-    ['Moves', [['swim', 'Air swimming', 'Steer twice as hard while you float.'], ['hop', 'Moon jump', 'Jump 35% higher with balloons.'], ['dash', 'Let one rip', 'A Dash button: let go of one balloon’s air to shoot forward.']]],
+    ['Moves', [['hop', 'Moon jump', 'Jump 35% higher with balloons.'], ['swim', 'Air swimming', 'Steer twice as hard while you float.'], ['dash', 'Let one rip', 'A Dash button: let go of one balloon’s air to shoot forward.']]],
     ['Wind', [['sail', 'Catch the wind', 'The wind carries you 40% faster.'], ['soft', 'Soft landing', 'Never stumble when you touch down.'], ['spare', 'Slow leak', 'High up, balloons pop half as often.']]]] },
   golf: { name: 'Golf', use: 'Play', cols: [
     ['Power', [['power1', 'Longer swing', 'Every club hits 8% further.'], ['rough', 'Strong wrists', 'Rough and sand cost you half as much distance.'], ['power2', 'Big hitter', 'Another 8% further.']]],
@@ -103,7 +103,7 @@ export const TREES = {
   hoops: { name: 'Basketball', use: 'Play', cols: [
     ['Shooting', [['form', 'Good form', 'The green zone on your shot gets 40% wider.'], ['range', 'Deep range', 'Long shots stay nearly as easy as short ones.'], ['quick', 'Quick release', 'Get your shot off 25% faster.']]],
     ['Moves', [['cross', 'Crossover', 'A Cross button that leaves your defender flat-footed.'], ['finish', 'Soft touch', 'Layups almost always drop.'], ['dunk', 'Dunk', 'Sprint at the hoop and tap Layup to slam it.']]],
-    ['Defence', [['hands', 'Quick hands', 'Steals work far more often.'], ['hops', 'Spring legs', 'Jump higher for blocks and rebounds.'], ['engine', 'Fresh legs', 'Sprint for twice as long.']]]] },
+    ['Defence', [['hops', 'Spring legs', 'Jump higher for blocks and rebounds.'], ['hands', 'Quick hands', 'Steals work far more often.'], ['engine', 'Fresh legs', 'Sprint for twice as long.']]]] },
   football: { name: 'Football', use: 'Play', cols: [
     ['Passing', [['arm', 'Stronger arm', 'Throws get there 15% faster.'], ['touch', 'Touch passes', 'Throws land much closer, whatever the wind.'], ['run', 'Throw on the run', 'Moving no longer spoils your aim.']]],
     ['Running', [['juke', 'Juke', 'A Juke button that leaves a tackler on the grass.'], ['stiff', 'Stiff arm', 'Shake off the first tackle after every catch.'], ['speed', 'Breakaway speed', 'Run 8% faster with the ball.']]],
@@ -125,7 +125,7 @@ export const TREES = {
     ['Midway', [['aim', 'Steady hand', 'Your aim wanders half as much.'], ['strong', 'Strong arm', 'A bigger green zone on the high striker.'], ['lucky', 'Lucky streak', 'One extra ticket every time you win.']]],
     ['Crew', [['tips', 'Friendly face', 'Your tips go up by half.'], ['quick', 'Quick hands', 'Guests wait 35% longer.'], ['wise', 'Old hand', 'One mistake each shift is forgiven.']]]] },
   bungee: { name: 'Bungee jumping', use: 'Jump', cols: [
-    ['Nerve', [['cool', 'Cool head', 'A wider window for jumping right on the count.'], ['spring', 'Big spring', 'Leap 40% harder off the edge.'], ['bold', 'Crowd pleaser', 'The crowd tips you for any jump over 70 points.']]],
+    ['Nerve', [['spring', 'Big spring', 'Leap 40% harder off the edge.'], ['cool', 'Cool head', 'A wider window for jumping right on the count.'], ['bold', 'Crowd pleaser', 'The crowd tips you for any jump over 70 points.']]],
     ['Air', [['tuck', 'Tight tuck', 'Flip 35% faster in a tuck.'], ['late', 'Late finish', 'The cord forgives you if a flip isn’t quite finished.'], ['twist', 'Twister', 'Twists score double.']]],
     ['Cord', [['gauge', 'Depth gauge', 'See how low you’ll go while you’re still falling.'], ['brake', 'Air brakes', 'Tucking and spreading change your depth 80% more.'], ['sense', 'Cord sense', 'Your cords land much closer to the estimate.']]]] },
   hunt: { name: 'Hunting', use: 'Hunt', cols: [

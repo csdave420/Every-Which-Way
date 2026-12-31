@@ -4,7 +4,7 @@ import { save, gain } from './skills.js';
 import { G, wear, teleport, first, put, board, roll } from './play.js';
 import { markSteps, T } from './tests.js';
 import { NET, online } from './net.js';
-import { J } from './jobs.js';
+import { J, myCar } from './jobs.js';
 import { SP } from './sport.js';
 const { runs, ring, groundAt } = W, gates = (L, r, loop) => L.map(([x, z], i) => { const a = L[i - 1] ?? (loop ? L.at(-1) : [x, z]), b = L[i + 1] ?? (loop ? L[0] : [x, z]); return { t: 'gate', x, z, r, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) }; }), arc = (P, a, b, step) => { const o = []; for (let s = a; s <= b; s += step) { const p = P.at(s); o.push([p.x, p.z]); } return o; };
 const S0 = ring.nearest(1035, 0).s, back = s => { const p = ring.at(s); return [p.x - p.tz * 2.6, p.z + p.tx * 2.6]; }, blue = runs.find(r => r.name === 'blue');
@@ -18,9 +18,9 @@ export const RX = { on: null, st: '', t: 0, i: 0, n: 0, host: '', id: 0, solo: t
 const field = () => [...NET.friends.values()].filter(f => f.r && f.r.id === RX.id && f.r.k === RX.k);
 const tell = () => { NET.race = RX.on && !RX.solo ? { k: RX.on, s: RX.st, n: Math.round(RX.n * 10) / 10, h: RX.host, p: RX.i + RX.frac, t: RX.done ?? 0, id: RX.id } : null; }; // everyone sees this
 export function begin(k, { solo = true, join = null } = {}) {
-  const C = COURSES[k]; if (C.need && !save.lic[C.need]) { G.askLicence?.(C.need); return; } busy = true; if (G.veh) { G.veh.v = 0; G.veh = null; } wear(null); const slot = join ? 1 + field0(join.id).length : 0, [x, z, yaw] = C.start, side = (slot % 2 ? -1 : 1) * Math.ceil(slot / 2) * (C.how === 'car' ? 3.4 : 1.7), X = x + Math.cos(yaw) * side, Z = z - Math.sin(yaw) * side;
+  const C = COURSES[k]; if (C.how !== 'foot' && G.locked?.(C.how)) return G.onNeed(C.how); if (C.need && !save.lic[C.need]) { G.askLicence?.(C.need); return; } busy = true; if (G.veh) { G.veh.v = 0; G.veh = null; } wear(null); const slot = join ? 1 + field0(join.id).length : 0, [x, z, yaw] = C.start, side = (slot % 2 ? -1 : 1) * Math.ceil(slot / 2) * (C.how === 'car' ? 3.4 : 1.7), X = x + Math.cos(yaw) * side, Z = z - Math.sin(yaw) * side;
   Object.assign(RX, { on: k, k, C, st: 'grid', t: 0, i: 0, frac: 0, n: solo ? 4 : join ? join.n : 12, host: join ? join.peer : NET.me, id: join ? join.id : Math.floor(Math.random() * 1e9), solo, done: null, beep: 99, at: [X, Z, yaw], late: 0, place: 1, hv: null, tick: performance.now(), of: 1 });
-  if (C.how === 'car') { const v = first('car'); v.lostT = 0; put(v, X, Z, yaw); G.p.set(X, v.y, Z); board(v); RX.hv = v; } else { teleport(X, Z, yaw); if (C.how !== 'foot') wear(C.how); } busy = false; hold(); tell(); G.say(solo ? `${C.name}. Through every gate, as fast as you can.` : join ? `You’re in. ${C.name} starts soon.` : `Waiting for friends to join. ${C.name} starts in 12 seconds.`);
+  if (C.how === 'car') { const v = myCar() ?? first('car'); v.lostT = 0; put(v, X, Z, yaw); G.p.set(X, v.y, Z); board(v); RX.hv = v; } else { teleport(X, Z, yaw); if (C.how !== 'foot') wear(C.how); } busy = false; hold(); tell(); G.say(solo ? `${C.name}. Through every gate, as fast as you can.` : join ? `You’re in. ${C.name} starts soon.` : `Waiting for friends to join. ${C.name} starts in 12 seconds.`);
 }
 const field0 = i => [...NET.friends.values()].filter(f => f.r?.id === i && f.r.s !== 'lobby');
 function hold() { const [x, z, yaw] = RX.at, v = RX.hv; G.vel.set(0, 0, 0); roll.v = 0; if (v) { v.x = x; v.z = z; v.yaw = yaw; v.v = 0; v.mv = yaw; } else { G.p.x = x; G.p.z = z; G.p.y = groundAt(x, z, G.p.y + 1); G.yaw = yaw; } }

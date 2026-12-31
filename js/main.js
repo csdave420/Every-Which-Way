@@ -25,6 +25,12 @@ import * as FR from './fair.js';
 import * as MW from './midway.js';
 import * as CW from './crew.js';
 import './counter.js';
+import * as FT from './fit.js';
+import * as FD from './food.js';
+import './meal.js';
+import * as OW from './own.js';
+import * as ST from './store.js';
+import './till.js';
 import * as NW from './net.js';
 import * as RC from './race.js';
 import './social.js';
@@ -65,17 +71,18 @@ function pointer() { const a = TS.arrow, t = G.target; a.visible = !!t && !G.pau
 
 /* ---------- progress: on this device, and in the artifact's private storage when signed in ---------- */
 const KEY = 'every-which-way-1'; let cloud = null, sent = 0;
-const pack = () => ({ v: 2, resetAt: save.resetAt ?? 0, xp: save.xp, tree: save.tree, lic: save.lic, best: save.best, stat: save.stat, loot: save.loot, log: save.log, money: save.money, moneyAt: save.moneyAt, jobs: save.jobs, own: save.own, paint: save.paint, home: save.home, opt: save.opt, look: { ...look } });
+const pack = () => ({ v: 2, resetAt: save.resetAt ?? 0, xp: save.xp, tree: save.tree, lic: save.lic, best: save.best, stat: save.stat, loot: save.loot, log: save.log, money: save.money, moneyAt: save.moneyAt, jobs: save.jobs, own: save.own, paint: save.paint, home: save.home, opt: save.opt, look: { ...look }, eco: save.eco ?? 0, era: save.era ?? 0 });
 let ready = false;
 function merge(d, settings) {
-  if (!d) return; const at = +d.resetAt || 0, mine = save.resetAt ?? 0; // whichever side started its skills over last wins
+  if (!d) return; { const de = +d.era || 0, me = +save.era || 0; if (de < me) return; if (de > me && ready) OW.wipe(de); if (de > me) save.era = de; } const old = !d.eco && OW.progress(d), mixed = old && save.eco === 1; if (d.eco) save.eco = 1; else if (old && save.eco !== 1) save.eco = 0; if (mixed) setTimeout(OW.grant);
+  const at = +d.resetAt || 0, mine = save.resetAt ?? 0; // whichever side started its skills over last wins
   if (at > mine) { SK.restart(); save.resetAt = at; }
   if (at >= mine) for (const k in save.xp) { const x = +d.xp?.[k] || 0; save.xp[k] = Math.max(save.xp[k], (d.v ?? 1) < 2 ? SK.convert(k, x) : x); for (const n of SK.nodes(k)) if (d.tree?.[k]?.[n.id]) save.tree[k][n.id] = 1; }
-  for (const k in d.lic ?? {}) if (d.lic[k] && TS.LIC[k]) save.lic[k] = true; for (const k in d.loot ?? {}) save.loot[k] = 1; if ((+d.moneyAt || 0) > save.moneyAt) { save.money = +d.money || 0; save.moneyAt = +d.moneyAt; Object.assign(save.paint, d.paint); save.home = d.home ?? save.home; } for (const k in d.own ?? {}) save.own[k] = 1; for (const k in d.jobs ?? {}) save.jobs[k] = Math.max(save.jobs[k] ?? 0, +d.jobs[k] || 0); if (ready) JB.applyOwned(); for (const k in d.log ?? {}) { const a = save.log[k], b = d.log[k]; if (!a || +b.cm > a.cm) save.log[k] = { n: Math.max(a?.n ?? 0, +b.n || 0), cm: +b.cm || 0, kg: +b.kg || 0 }; else a.n = Math.max(a.n, +b.n || 0); } for (const k in d.best ?? {}) { const v = +d.best[k] || 0; save.best[k] = SK.LOWER.has(k) ? Math.min(save.best[k] ?? 1e9, v || 1e9) : Math.max(save.best[k] ?? 0, v); } for (const k in save.stat) save.stat[k] = Math.max(save.stat[k], +d.stat?.[k] || 0);
+  for (const k in d.lic ?? {}) if (d.lic[k] && TS.LIC[k]) save.lic[k] = true; for (const k in d.loot ?? {}) save.loot[k] = 1; if ((+d.moneyAt || 0) > save.moneyAt) { save.money = +d.money || 0; save.moneyAt = +d.moneyAt; Object.assign(save.paint, d.paint); save.home = d.home ?? save.home; } for (const k in d.own ?? {}) save.own[k] = 1; for (const k in d.jobs ?? {}) save.jobs[k] = Math.max(save.jobs[k] ?? 0, +d.jobs[k] || 0); if (ready) JB.applyOwned(); for (const k in d.log ?? {}) { const a = save.log[k], b = d.log[k]; if (!a || +b.cm > a.cm) save.log[k] = { n: Math.max(a?.n ?? 0, +b.n || 0), cm: +b.cm || 0, kg: +b.kg || 0 }; else a.n = Math.max(a.n, +b.n || 0); } for (const k in d.best ?? {}) { const v = +d.best[k] || 0; save.best[k] = SK.LOWER.has(k) ? Math.min(save.best[k] ?? 1e9, v || 1e9) : Math.max(save.best[k] ?? 0, v); } for (const k in d.stat ?? {}) save.stat[k] = Math.max(save.stat[k] ?? 0, +d.stat[k] || 0);
   if (settings) { Object.assign(save.opt, d.opt); if (save.opt.pace === 'Relaxed') save.opt.pace = 'Easy'; for (const k in look) if (Number.isFinite(d.look?.[k])) look[k] = d.look[k]; applyLook(); }
 }
 G.onSound = XBX.sound; G.onPrize = n => JB.pay(n); G.jump = PL.teleport;
-G.onRestart = () => { sent = -1e9; keep(true); };
+G.onRestart = () => { sent = -1e9; keep(true); }; G.wipe = () => { OW.wipe(); G.climb.sta = PL.staMax(); }; G.onFresh = () => { sent = -1e9; keep(true); PL.teleport(-31, 63, Math.PI); G.say('You have $0 and two good feet. Tap the briefcase for a job, then buy your first ride.'); };
 let had = false; try { const d = JSON.parse(localStorage.getItem(KEY)); had = !!d; merge(d, true); } catch { }
 (async () => { try { const [db, user] = await Promise.all([window.claude?.use?.('db'), window.claude?.use?.('user')]); if (!db || !user) return; const id = await user.id(); if (!id) return; const doc = db.doc(`data/users/${id}/progress`), s = await doc.get(); if (s.exists) merge(s.data(), !had); cloud = doc; G.dirty = true; } catch { } })();
 function keep(force) { if (!G.dirty && !force) return; G.dirty = false; const d = pack(); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { } if (cloud && performance.now() - sent > 15000) { sent = performance.now(); cloud.set(JSON.parse(JSON.stringify(d))).catch(() => { }); } else if (cloud) G.dirty = true; }
@@ -89,14 +96,14 @@ function start(place, at) {
   if (G.mode !== 'title') return; A.wake(); try { screen.orientation?.lock?.('landscape')?.catch?.(() => { }); } catch { } // where the phone allows it, no turning is needed
   bal.forEach(reset); reset(pl); $('#title').remove(); $('#hud').hidden = $('#pad').hidden = false; calm = performance.now() + 2500; G.p.set(-40, W.BASE, 69); PL.wear(null); G.cam.pitch = .2;
   if (at) { PL.teleport(at.x, at.z, at.yaw, at.y); if (at.gear) PL.wear(at.gear); } else UI.goTo(place); cd = 5; if (at) return;
-  const pad = XBX.XB.on, tip = (x, t, k) => G.say(pad ? x : coarse ? t : k);
-  if (place === 'town') { if (save.home) JB.goHome(); else PL.teleport(-31, 63, Math.PI); tip('Left stick to walk, right stick to look. A jumps. Tap Y to ride, or hold Y to choose a vehicle.', 'Drag the left side to walk. Push into any wall to climb it. Tap Ride to get on, or hold it to choose a vehicle.', 'WASD to walk, drag to look around. Walk into any wall to climb it. Tap F to ride, or hold F to choose a vehicle.'); } if (place === 'lake') tip('Hold RT to skate. LT stops you.', 'Push the stick forward to skate. Pull back to stop.', 'W to skate, S to stop, A and D to turn.'); if (place === 'skitop') tip('Hold RT to set off. Turn across the slope or hold LT to slow down.', 'Push the stick forward to set off. Turn across the slope or pull back to slow down.', 'W to set off, A and D to turn, S to slow down.'); if (place === 'skate') tip('Tap RT to kick, and steer with the left stick. LB switches to trick mode.', 'Tap Kick to push off, and steer with the stick. Tap Trick mode when you’re ready to jump.', 'W to kick, A and D to turn. T switches to trick mode.'); if (place === 'summit') G.say('Walk up to the glider.'); if (place === 'field') G.say('Walk up to a balloon.'); if (place === 'tower') G.say('Walk off the diving board, then open your parachute.');
+  const money = Object.keys(OW.ABLE).some(k => save.own[k]) || save.eco === 0, broke = 'You have $0 and two good feet. Tap the briefcase for a job, then buy your first ride.', pad = XBX.XB.on, tip = (x, t, k) => G.say(pad ? x : coarse ? t : k);
+  if (place === 'town') { if (save.home) JB.goHome(); else PL.teleport(-31, 63, Math.PI); tip(money ? 'Left stick to walk, RT to sprint, right stick to look. A jumps. Tap Y to ride, or hold Y to choose a vehicle.' : broke, money ? 'Drag the left side to walk, and hold Sprint to run. Tap Ride to get on, or hold it to choose a vehicle.' : broke, money ? 'WASD to walk, hold Shift to sprint, drag to look around. Tap F to ride, or hold F to choose a vehicle.' : broke); } if (place === 'lake') tip('Hold RT to skate. LT stops you.', 'Push the stick forward to skate. Pull back to stop.', 'W to skate, S to stop, A and D to turn.'); if (place === 'skitop') tip('Hold RT to set off. Turn across the slope or hold LT to slow down.', 'Push the stick forward to set off. Turn across the slope or pull back to slow down.', 'W to set off, A and D to turn, S to slow down.'); if (place === 'skate') tip('Tap RT to kick, and steer with the left stick. LB switches to trick mode.', 'Tap Kick to push off, and steer with the stick. Tap Trick mode when you’re ready to jump.', 'W to kick, A and D to turn. T switches to trick mode.'); if (place === 'summit') G.say('Walk up to the glider.'); if (place === 'field') G.say('Walk up to a balloon.'); if (place === 'tower') G.say('Walk off the diving board, then open your parachute.');
 }
 $('#post').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) start(b.dataset.go); }; $('#bLook').onclick = () => UI.lookPanel(() => { tired = false; shadows(); });
 
 /* ---------- loop ---------- */
 let last = 0, slow = 0, frames = 0, calm = 1e9;
-export function sim(dt) { UI.input(); YE.seasonTick(dt); if (G.mode === 'title') { G.t += dt; titleTick(dt); weather(dt, 1); PL.G.inp.hit = {}; return; } const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { PL.step(dt / n); TS.tick(dt / n); JB.jobTick(dt / n); SN.slalomStep(dt / n); SW.swimTick(dt / n); HU.huntTick(dt / n); FR.fairTick(dt / n); CW.crewTick(dt / n); RC.raceTick(dt / n); if (G.paused) break; } }
+export function sim(dt) { UI.input(); FD.hold(); YE.seasonTick(dt); if (G.mode === 'title') { G.t += dt; titleTick(dt); weather(dt, 1); PL.G.inp.hit = {}; return; } const n = dt > .024 ? 2 : 1; for (let i = 0; i < n; i++) { PL.step(dt / n); TS.tick(dt / n); JB.jobTick(dt / n); SN.slalomStep(dt / n); SW.swimTick(dt / n); HU.huntTick(dt / n); FR.fairTick(dt / n); CW.crewTick(dt / n); RC.raceTick(dt / n); FT.fitTick(dt / n); FD.foodTick(dt / n); if (save.eco !== 1 && G.mode === 'foot' && !UI.isOpen() && !G.testing) { if (save.eco === 0) G.onEra(); else { save.eco = 1; G.dirty = true; } } if (G.paused) break; } }
 const move = new THREE.Vector3(), here = {};
 function breeze(dt) { // wisps only while you're in the air
   const m = G.mode, v = G.veh, up = m === 'fly' ? v.air || v.v > 8 : m === 'balloon' || m === 'chute' || m === 'fall' || m === 'kite' || (m === 'boat' && v.type === 'sail') || SKY.flyingBag(); if (m === 'fly') { windAt(v.x, v.y, v.z, here); move.set(Math.sin(v.yaw) * v.v + here.x, v.vy ?? 0, Math.cos(v.yaw) * v.v + here.z); } else if (m === 'chute' || m === 'fall' || m === 'hang') move.copy(G.vel); else move.set(0, 0, 0);
@@ -109,9 +116,9 @@ function loop(t) {
   if (raw < .5 && !G.paused && t > calm) { frames++; slow += raw; if (frames >= 50) { const f = slow / frames; frames = slow = 0; if (f > .027 && ratio > .8) { ratio = Math.max(.8, ratio * .84); size(); draw(0); } else if (f > .034 && ratio <= .8 && !tired) { tired = true; shadows(); } } }
 }
 function boot(d) {
-  JB.applyOwned(); if (save.opt.year == null && save.opt.snow === 'Always') save.opt.snow = 'Sometimes'; SN.settle(); ready = true; if (save.opt.shadow === false) shadows(); titleScene(); UI.setMap(W.drawMap(1024)); $('#play').textContent = save.home ? 'Start at home' : 'Start in town'; document.querySelectorAll('#post button').forEach(b => { b.disabled = false; });
+  JB.applyOwned(); if (save.opt.year == null && save.opt.snow === 'Always') save.opt.snow = 'Sometimes'; SN.settle(); ready = true; if (save.opt.shadow === false) shadows(); titleScene(); UI.setMap(W.drawMap(1024)); $('#play').textContent = save.home ? 'Start at home' : 'Start in town'; { const has = { skitop: ['ski', 'board', 'sled'], skate: ['skate', 'bmx'], lake: ['ice'], tower: ['chute'], summit: ['glider'], field: ['balloon'] }; document.querySelectorAll('#post button').forEach(b => { const n = has[b.dataset.go]; b.disabled = false; b.hidden = !!n && save.eco !== 0 && !n.some(k => save.own[k]); }); }
   if (d && d.x !== undefined) start('town', d); requestAnimationFrame(t => { last = t; loop(t); });
 }
 const hot = window.claude?.hot; try { hot?.snapshot(() => G.mode === 'title' ? {} : { x: G.p.x, y: ['foot', 'roll', 'kite', 'golf'].includes(G.mode) ? G.p.y : undefined, z: G.p.z, yaw: G.yaw, gear: G.gear }); } catch { }
 const go = d => { try { boot(d ?? {}); } catch (e) { console.error(e); $('#play').textContent = 'This browser can’t run the game'; } }; hot?.ready ? hot.ready(go) : go(hot?.data ?? {});
-window.EWW = { YE, NW, RC, MW, CW, FR, BJ, HU, AR, XBX, DS, SPT, PK, SW, GOLF, SN, JB, SEA, SKY, G, SK, WIND, PL, W, TS, UI, sim, draw, cam, look, applyLook, start, R };
+window.EWW = { OW, ST, FT, FD, YE, NW, RC, MW, CW, FR, BJ, HU, AR, XBX, DS, SPT, PK, SW, GOLF, SN, JB, SEA, SKY, G, SK, WIND, PL, W, TS, UI, sim, draw, cam, look, applyLook, start, R };
