@@ -1,0 +1,10 @@
+{
+  "name": "everything-alpha-port",
+  "private": true,
+  "description": "Translates the web game's JavaScript into Luau",
+  "type": "module",
+  "dependencies": {
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5"
+  }
+}
