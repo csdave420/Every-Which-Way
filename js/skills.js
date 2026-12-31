@@ -29,7 +29,7 @@ export const TREES = {
     ['Tricks', [['back', 'Stand up', 'Hold Stand to surf the sled on your feet.'], ['front', 'Belly ride', 'Hold Belly to lie flat, head first, and go 18% faster.'], ['jump', 'Hop', 'Tap Jump to hop. Steer in the air to spin.'], ['high', 'High hop', 'Jump 35% harder.']]],
     ['Control', [['turn', 'Sharp steering', 'Turn 35% sharper.'], ['rough', 'Wide runners', 'Slide over grass, sand and dirt too.'], ['save', 'Save it', 'Every 10 seconds you can shrug off one fall.']]]] },
   climb: { name: 'Climbing', use: 'Climb', cols: [
-    ['Stamina', [['sta1', 'Stamina 1', 'Your stamina bar gets 30% longer.'], ['sta2', 'Stamina 2', 'Another 30% longer.'], ['sta3', 'Stamina 3', 'And another 30%.']]],
+    ['Stamina', [['sta1', 'Stamina 1', 'Climb twice as far before you tire. Enough to reach the ledges on the Skyline tower.'], ['sta2', 'Stamina 2', 'Almost twice as far again.'], ['sta3', 'Stamina 3', 'The longest bar, more than six times what you started with.']]],
     ['Speed', [['fast', 'Fast hands', 'Climb 30% faster.'], ['leap', 'Big leap', 'Leap 50% higher.'], ['wind', 'Second wind', 'Stamina comes back twice as fast.']]],
     ['Grip', [['light', 'Light touch', 'Climbing uses 25% less stamina.'], ['hold', 'Rest grip', 'Hanging still uses no stamina.'], ['gasp', 'Last gasp', 'When you run out, you get one last burst before you slip.']]]] },
   car: { name: 'Car', use: 'Drive', cols: [

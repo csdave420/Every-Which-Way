@@ -184,18 +184,18 @@ export function foot(dt, o = null) { // o: carrying something that changes how y
 }
 
 /* ---------- climbing: any wall, tree or steep ground, for as long as your stamina lasts ---------- */
-export const staMax = () => 100 + 30 * (has('climb', 'sta1') + has('climb', 'sta2') + has('climb', 'sta3'));
-export const C = G.climb = { o: null, nx: 0, nz: 0, sta: 100, out: false, press: 0, leap: 0, rest: 0, r: .4 };
+export const staMax = () => [30, 60, 110, 190][has('climb', 'sta1') + has('climb', 'sta2') + has('climb', 'sta3')]; // a beginner gets about 13 m up: trees and low roofs, but not the tower's first ledge
+export const C = G.climb = { o: null, nx: 0, nz: 0, sta: 30, out: false, press: 0, leap: 0, rest: 0, r: .4 };
 C.sta = staMax();
-const canGrip = () => !C.out && C.sta > 8;
+const canGrip = () => !C.out && C.sta > 5;
 function grab(o, nx, nz) { C.o = o; C.press = C.leap = 0; C.gasp = has('climb', 'gasp'); C.low = G.ground; G.mode = 'climb'; G.vel.set(0, 0, 0); G.ground = false; if (o) { C.nx = nx; C.nz = nz; C.r = o.t === 1 ? Math.hypot(P.x - o.x, P.z - o.z) : 0; } if (!C.told) { C.told = 1; G.say('Climbing. Watch your stamina: rest on a ledge before it runs out.'); } }
 function letGo(push, vy = 0) { const [fx, fz] = face(); G.mode = 'foot'; G.vel.set(-fx * push, vy, -fz * push); G.ground = false; C.press = -.45; pivot.rotation.set(0, 0, 0); }
 // how wide a tree is at a given height, so you climb around the leaves instead of through them
 function girth(o, y) { if (o.tree === undefined) return o.r; const f = (y + .9 - o.base) / o.s; return Math.max(o.r, o.s * (o.tree ? (f > 1.4 ? (7.75 - f) * .27 : 0) : Math.abs(f - 4.3) < 2 ? Math.sqrt(4.2 - (f - 4.3) ** 2) * .92 : 0)); }
 function climbing(dt) {
-  const mv = Math.min(1, Math.hypot(I.x, I.y)), y0 = P.y; C.sta -= dt * (mv > .1 ? 4.3 * K('climb', 'light', .75) : K('climb', 'hold', 0, 1.1));
-  if (I.hit.jump) { if (I.y < -.3) { G.sfx('hop'); return letGo(5, 4.5); } if (C.leap <= 0 && C.sta > 14) { C.sta -= 13; C.leap = K('climb', 'leap', .51, .34); G.sfx('hop'); } }
-  if (I.hit.use) return letGo(1.6); if (C.sta <= 0 && C.gasp) { C.gasp = false; C.sta = 22; G.say('Last gasp. Get to a ledge.'); G.sfx('hop'); } if (C.sta <= 0) { C.sta = 0; C.out = true; G.say('Out of stamina.'); G.sfx('bad'); return letGo(1.6); }
+  const mv = Math.min(1, Math.hypot(I.x, I.y)), y0 = P.y; C.sta -= dt * (mv > .1 ? 4.3 * K('climb', 'light', .75) : K('climb', 'hold', 0, 1.8));
+  if (I.hit.jump) { if (I.y < -.3) { G.sfx('hop'); return letGo(5, 4.5); } if (C.leap <= 0 && C.sta > 10) { C.sta -= 9; C.leap = K('climb', 'leap', .51, .34); G.sfx('hop'); } }
+  if (I.hit.use) return letGo(1.6); if (C.sta <= 0 && C.gasp) { C.gasp = false; C.sta = 15; G.say('Last gasp. Get to a ledge.'); G.sfx('hop'); } if (C.sta <= 0) { C.sta = 0; C.out = true; G.say('Out of stamina.'); G.sfx('bad'); return letGo(1.6); }
   const v = I.y * 1.9 * K('climb', 'fast', 1.3) + (C.leap > 0 ? 5.4 : 0); C.leap -= dt; let tilt = 0;
   if (!C.o) { // steep ground
     const e = 1.2, gx = (heightAt(P.x + e, P.z) - heightAt(P.x - e, P.z)) / (2 * e), gz = (heightAt(P.x, P.z + e) - heightAt(P.x, P.z - e)) / (2 * e), k = Math.hypot(gx, gz);
@@ -216,7 +216,7 @@ function climbing(dt) {
   climbed(P.y - y0); fig.pose('climb', dt, { amp: clamp(mv + (C.leap > 0 ? 1 : 0)), rate: C.leap > 0 ? 16 : 7 }); rider.position.copy(P); if (!C.o) { rider.position.y += .32; rider.position.x -= sin(G.yaw) * .38; rider.position.z -= cos(G.yaw) * .38; } rider.rotation.set(damp(rider.rotation.x, tilt, 9, dt), G.yaw, 0);
 }
 function climbed(d) { if (d <= 0) return; save.stat.climb += d; gain('climb', d); }
-function recover(dt) { if (G.mode === 'climb') { C.rest = 0; return; } if (G.mode === 'foot' && !G.ground) return; C.rest += dt; if (C.rest > .35) C.sta = Math.min(staMax(), C.sta + 30 * K('climb', 'wind', 2) * dt); if (C.out && C.sta > staMax() * .35) C.out = false; }
+function recover(dt) { if (G.mode === 'climb') { C.rest = 0; return; } if (G.mode === 'foot' && !G.ground) return; C.rest += dt; if (C.rest > .35) C.sta = Math.min(staMax(), C.sta + staMax() / 5 * K('climb', 'wind', 2) * dt); if (C.out && C.sta > staMax() * .35) C.out = false; }
 
 /* ---------- trick mode: grabs, flips, spins and grinds, chained into combos ---------- */
 const BOARDGRABS = { '': ['Indy', { hand: 1, x: -.75, z: -.1 }], up: ['Nose grab', { hand: 0, x: -.35, z: .85 }], down: ['Tail grab', { hand: 1, x: -.35, z: -.85 }], left: ['Method', { hand: 0, x: .35, z: .3 }], right: ['Mute', { hand: 0, x: -.8, z: .1 }] };
