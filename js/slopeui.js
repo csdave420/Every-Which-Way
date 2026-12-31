@@ -3,7 +3,7 @@ import { open, close } from './ui.js';
 import { G, GEAR, save } from './play.js';
 import { SLOPES, CUPS, start, slopeStatus, gearFor, cupOpen, gotCup, gotMark } from './slope.js';
 import { BOARDS } from './net.js';
-const num = n => Math.round(n).toLocaleString('en-CA'), sec = v => BOARDS.race_thunder[1](v); G.runStatus = slopeStatus; let pick = null;
+const num = n => Math.round(n).toLocaleString('en-CA'), sec = v => BOARDS.race_thunder[1](v); G.runStatus = (was => () => was?.() ?? slopeStatus())(G.runStatus); let pick = null;
 const gear = () => { const L = gearFor(); if (!L.includes(pick)) pick = L.includes(G.gear) ? G.gear : L[0] ?? null; return L.length > 1 ? `<div class="acts" style="margin:0 0 12px">${L.map(g => `<button class="btn${g === pick ? '' : ' quiet'}" data-gear="${g}">${GEAR[g].name}</button>`).join('')}</div>` : ''; };
 G.onSlope = k => {
   const S = SLOPES[k], bt = save.best[k === 'blue' ? 'race_bl2' : 'race_' + k], bs = save.best['slope_' + k], none = !gearFor().length;

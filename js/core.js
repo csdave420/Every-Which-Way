@@ -48,10 +48,23 @@ export function applyLook() {
   }
   grad.needsUpdate = true;
   const a = 1 - look.depth * .75;
-  amb.color.setRGB(a * .93, a * .92, a * 1.04); amb.intensity = Math.PI;
+  amb.color.setRGB(a * .93, a * .92, a * 1.04); amb.intensity = Math.PI; ambBase.copy(amb.color);
   sun.color.setRGB((1 - a) * 1.08, (1 - a) * 1.03, (1 - a) * .92); sun.intensity = Math.PI; sunBase.copy(sun.color);
 }
-const M = (o = {}) => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, ...o });
+export const dark = { value: 0 }, ambBase = new THREE.Color(1, 1, 1); // how far night has fallen
+// after dark, windows light up: they are found by their colour, so nothing else has to know about it
+const windows = s => {
+  s.uniforms.uDark = dark; s.vertexShader = 'varying vec3 vWn;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { vec4 wn=vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        wn=instanceMatrix*wn;
+      #endif
+      vWn=(modelMatrix*wn).xyz; }`);
+  s.fragmentShader = 'varying vec3 vWn;uniform float uDark;\n' + s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if(uDark>.01){ vec3 k=vColor.rgb; float a=step(distance(k,vec3(.2549,.3137,.4353)),.004),b=step(distance(k,vec3(.3216,.3961,.5412)),.004)+step(distance(k,vec3(.4353,.7059,.8118)),.004),c=step(distance(k,vec3(1.,.8745,.6039)),.004),h=fract(sin(dot(floor(vWn/vec3(3.4,3.6,3.4)),vec3(12.98,78.23,37.72)))*4375.85);
+      totalEmissiveRadiance+=uDark*(c+b*step(.3,h)+a*step(.72,h))*mix(vec3(.95,.72,.36),vec3(.62,.78,.95),step(.9,fract(h*7.3)))*.86; }`);
+};
+const M = (o = {}) => { const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: grad, ...o }); m.onBeforeCompile = windows; return m; };
 export const mat = M(), matDS = M({ side: THREE.DoubleSide });
 /* settled snow: the upward faces of anything outdoors turn white, in patches at first, as it builds up */
 export const cover = { value: 0 }, season = { value: new THREE.Vector4(1, 0, 0, 0) }; // how much of the year is spring, fall and winter

@@ -146,7 +146,7 @@ export const TREES = {
     ['Kit', [['lamp', 'Flood lamps', 'See 50% further underwater.'], ['sonar', 'Long sonar', 'Sonar reaches twice as far.'], ['claw', 'Long claw', 'Pick up treasure from 10 m away.']]]] }
 };
 const NEED = [120, 300, 560, 920, 1400, 2020, 2800, 3760, 4920, 6300, 7900, 9700], FIRST = [40, 100, 180, 280, 400, 540, 700, 880, 1080, 1300];
-export const LOWER = new Set(['slalomT', 'golf9', 'putt9', 'swimT', 'disc9', 'race_dash', 'race_town', 'race_ring', 'race_ski', 'race_thunder', 'race_bl2']); // records where less is better
+export const LOWER = new Set(['slalomT', 'golf9', 'putt9', 'swimT', 'disc9', 'race_dash', 'race_town', 'race_ring', 'race_ski', 'race_thunder', 'race_bl2', 'race_st0', 'race_st1', 'race_st2', 'race_st3', 'race_st4']); // records where less is better
 export const PACE = { Easy: 2, Normal: 1, Hard: .5 };
 export const mode = () => PACE[save.opt.pace] ? save.opt.pace : 'Normal';
 // what pays best in each skill
