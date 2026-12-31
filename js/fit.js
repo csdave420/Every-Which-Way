@@ -25,7 +25,7 @@ let px = 0, pz = 0, py = 0, up = 0, slow = 9; const PEDAL = { bike: 1, bmx: 1, s
 export function fitTick(dt) {
   const p = G.p, m = G.mode; let d = Math.hypot(p.x - px, p.z - pz), h = Math.max(0, p.y - py); px = p.x; pz = p.z; py = p.y; if (d > 1.2 || h > 1.2) d = h = 0; // a jump on the map isn't exercise
   const st = save.stat, add = (a, b, c, k, q) => { if (a) shape('sta', a); if (b) shape('mus', b); if (c) shape('fat', -c); if (k) st[k] = (st[k] ?? 0) + q; };
-  if (m === 'foot' && G.ground && d) add(d > 5 * dt ? d * .006 : 0, 0, d * (d > 5 * dt ? .0035 : .0015), 'ran', d);
+  if (m === 'foot' && G.ground && d) add(d > 5 * dt ? d * .009 : 0, 0, d * (d > 5 * dt ? .005 : .0018), 'ran', d);
   else if (m === 'roll' && d) { const k = PEDAL[G.gear] ?? 0; add(d * .002 * k, 0, d * .0012 * k, 'rode', d); }
   else if (m === 'climb') add(h * .012, h * .05, h * .012, '', 0);
   else if (m === 'swim' && d) add(d * .012, d * .012, d * .007, 'swam', d);
