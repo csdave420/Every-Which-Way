@@ -61,7 +61,7 @@ MODES.hang = dt => {
   if (!h.air) {
     foot(dt, { v: K('hang', 'run', 1.2) * (.8 + .2 * pk), light: true }); if (G.mode !== 'hang') return; const [fx, fz] = face(), run = G.vel.x * fx + G.vel.z * fz, as = run - (w.x * fx + w.z * fz), below = P.y - groundAt(P.x + fx * 4.5, P.z + fz * 4.5, P.y); h.off = G.ground ? 0 : h.off + dt;
     fig.arm.forEach((a, i) => { a.rotation.x = -2.9; a.rotation.z = i ? -.35 : .35; a.e.rotation.x = -.1; }); hang.position.set(0, damp(hang.position.y, 2.75, 8, dt), .25); hang.rotation.x = damp(hang.rotation.x, -.12, 8, dt); h.as = Math.max(0, as);
-    if ((h.off > .12 && high() > 1.1) || (as > Vs * .82 && I.y > .3 && below > 1.4)) { h.air = true; h.v = Math.max(as + 1.2, 6.2); h.pitch = .02; h.bank = 0; h.vy = G.vel.y * .5; h.t = 0; h.yaw = G.yaw; G.sfx('whoosh'); if (h.v < Vs) h.pitch = -.2; }
+    if ((h.off > .12 && high() > 1.1) || (as > Vs * .66 && I.y > .3 && below > 1.4)) { h.air = true; h.v = Math.max(as + 1.2, 6.2); h.pitch = .02; h.bank = 0; h.vy = G.vel.y * .5; h.t = 0; h.yaw = G.yaw; G.sfx('whoosh'); if (h.v < Vs) h.pitch = -.2; }
     if (I.hit.use) stow(); return;
   }
   h.t += dt; const slow = clamp(h.v / Vs), D = .0062 / pk * K('hang', 'slim', .8), rf = .02 + w.s * .013 + Math.max(0, -w.up) * .06, bt = G.t * 1.7;

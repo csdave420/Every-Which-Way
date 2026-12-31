@@ -95,7 +95,7 @@ export const TREES = {
   sail: { name: 'Sailing', use: 'Sail', cols: [
     ['Sails', [['cloth', 'Bigger sail', 'Sail 18% faster.'], ['point', 'Close to the wind', 'Sail 9 degrees closer to the wind.'], ['spin', 'Spinnaker', 'Much faster with the wind behind you.']]],
     ['Handling', [['tack', 'Clean tacks', 'Keep your speed as you turn through the wind.'], ['light', 'Light air', 'Keep moving when the wind drops.'], ['keel', 'Heavy keel', 'Lean less and never capsize.']]],
-    ['Crew', [['oars', 'Strong oars', 'Row twice as fast with the sail down.'], ['bump', 'Fenders', 'Knocks cost you half as much speed.'], ['shallow', 'Lifting keel', 'Go in much shallower water.']]]] },
+    ['Crew', [['oars', 'Bigger motor', 'Go 35% faster on the little motor, with the sail down or into the wind.'], ['bump', 'Fenders', 'Knocks cost you half as much speed.'], ['shallow', 'Lifting keel', 'Go in much shallower water.']]]] },
   soccer: { name: 'Soccer', use: 'Play', cols: [
     ['Ball', [['touch', 'Close control', 'The ball stays nearer your feet and is harder to steal.'], ['curl', 'Curl it', 'Lean the stick as you shoot to bend the ball.'], ['step', 'Step-over', 'A Step-over button that leaves the nearest defender behind.']]],
     ['Shooting', [['finish', 'Clean strike', 'Shots stray about half as much.'], ['power', 'Hard shot', 'Shoot 15% harder.'], ['volley', 'Volleys', 'Shoot or head the ball before it settles.']]],
@@ -160,9 +160,9 @@ export const earned = s => Math.min(size(s), NEED.filter(n => save.xp[s] >= n).l
 export const spent = s => all[s].filter(n => save.tree[s][n.id]).length, points = s => Math.max(0, earned(s) - spent(s)), allPoints = () => Object.keys(TREES).reduce((a, s) => a + points(s), 0);
 export const progress = s => { const e = earned(s); if (e >= size(s)) return 1; const a = e ? NEED[e - 1] : 0; return (save.xp[s] - a) / (NEED[e] - a); };
 export const toNext = s => { const e = earned(s); return e >= size(s) ? 0 : Math.ceil(NEED[e] - save.xp[s]); };
-export const has = (s, id) => !!save.tree[s]?.[id];
+export const has = (s, id) => !!save.tree[s]?.[id] || !!hook.lend?.(s, id);
 export const k = (s, id, yes, no = 1) => save.tree[s]?.[id] ? yes : no;
-export const canLearn = (s, id) => { const n = all[s].find(n => n.id === id); return !has(s, id) && points(s) > 0 && (!n.up || has(s, n.up)); };
+export const canLearn = (s, id) => { const n = all[s].find(n => n.id === id); return !save.tree[s]?.[id] && points(s) > 0 && (!n.up || !!save.tree[s]?.[n.up]); };
 export const learn = (s, id) => { if (!canLearn(s, id)) return false; save.tree[s][id] = 1; return true; };
 export const refund = s => { save.tree[s] = {}; };
 export const restart = () => { for (const s in TREES) { save.xp[s] = 0; save.tree[s] = {}; } save.resetAt = Date.now(); };

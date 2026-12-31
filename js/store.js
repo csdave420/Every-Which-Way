@@ -9,7 +9,7 @@ import { ABLE } from './own.js';
 import { HP } from './food.js';
 const { addBox } = W, { sin, cos, PI } = Math;
 export const STORE = {
-  wheels: { name: 'Wheel House', what: 'Bikes, boards and skates', col: PAL.teal, bg: '#2a7f86', x: 51.9, z: 56.7, yaw: -PI / 2 }, motor: { name: 'Motor Yard', what: 'Cars, trucks and motorcycles', col: PAL.coral, bg: '#d93a30', x: 196, z: 96, yaw: PI }, alpine: { name: 'Alpine Supply', what: 'Snow gear and climbing', col: PAL.blue, bg: '#1f4fa3', x: -585.5, z: -593.7, yaw: PI },
+  wheels: { name: 'Wheel House', what: 'Bikes, boards and skates', col: PAL.teal, bg: '#2a7f86', x: 66.7, z: -10.8, yaw: 0 }, motor: { name: 'Motor Yard', what: 'Cars, trucks and motorcycles', col: PAL.coral, bg: '#d93a30', x: 196, z: 96, yaw: PI }, alpine: { name: 'Alpine Supply', what: 'Snow gear and climbing', col: PAL.blue, bg: '#1f4fa3', x: -585.5, z: -593.7, yaw: PI },
   marine: { name: 'Harbour Marine', what: 'Boats, diving, fishing and swimming', col: PAL.blue, bg: '#1f4fa3', x: 273, z: 1032.2, yaw: 0 }, hangar: { name: 'Flight Shop', what: 'Planes, gliders, balloons and parachutes', col: PAL.mustard, bg: '#7c4c7d', x: -868, z: 300, yaw: -PI / 2 }, sports: { name: 'Sports Locker', what: 'Everything for the sports park', col: PAL.red, bg: '#d93a30', x: -190, z: -58, yaw: PI }
 };
 for (const id in STORE) STORE[id].items = Object.keys(ABLE).filter(k => ABLE[k][2] === id);
