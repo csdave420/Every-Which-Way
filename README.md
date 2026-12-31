@@ -13,7 +13,11 @@ Play it here: https://claude.ai/artifact/XooXy2CTRcK6WxFUChsA16
 - **Explore:** climb almost anything with a stamina bar, swim, dive and fish
 - **Play:** golf, mini putt, soccer, basketball, football, baseball, Frisbee, disc golf, archery, hunting and bungee jumping
 - **Visit Comet Park:** ride the rides, play the midway games or work a shift
-- **Get on:** licence tests, skill trees, jobs, money, vehicles and homes
+- **Do tricks:** two-minute skateboard and BMX runs with combos, grinds, manuals and specials
+- **Race:** skis and snowboards down Thunder Run, and cars and motorcycles through the streets at night
+- **Drift:** slide a car anywhere, or take on three drift events
+- **Get on:** start with $0, then use jobs, licence tests, skill trees and stores to buy abilities, better models and homes
+- **Look after yourself:** health, stamina, food and an overall Stats screen
 - **Play together:** see friends live, race them on four courses, compare scores, or pass one device around
 - **Watch the year turn:** spring blossom, summer, fall leaves and a snowy winter
 
@@ -40,9 +44,14 @@ You need to be online the first time, because three.js 0.160.1 and the fonts loa
 | `js/play.js` | Walking, climbing, riding, driving and vehicles |
 | `js/ui.js`, `wheel.js`, `xbox.js` | Buttons, panels, map, vehicle wheel and controller |
 | `js/skills.js`, `tests.js`, `questions.js` | Skill trees and licence tests |
-| `js/season.js`, `snow.js`, `wind.js`, `sky.js` | Seasons, snow, wind, and light flying gear |
+| `js/season.js`, `night.js`, `snow.js`, `wind.js`, `sky.js` | Seasons, night, snow, wind, and light flying gear |
 | `js/water.js`, `swim.js` | Boats, fishing, diving, submarines and swimming |
-| `js/jobs.js` | Jobs, money and the shop |
+| `js/jobs.js`, `own.js`, `store.js`, `till.js` | Jobs, money, buying abilities, and the stores |
+| `js/food.js`, `meal.js`, `fit.js` | Health, food stands and the Stats screen |
+| `js/yard.js`, `runs.js`, `trickui.js` | The Yard skate park and trick runs |
+| `js/slope.js`, `slopeui.js` | Ski and snowboard races and trick runs |
+| `js/street.js`, `streetui.js` | Street races |
+| `js/drift.js`, `driftui.js` | Drifting and drift events |
 | `js/sport.js`, `park.js` | Shared sports code, with a file for each sport |
 | `js/fair.js`, `midway.js`, `crew.js`, `counter.js` | Comet Park rides, games and jobs |
 | `js/net.js`, `race.js`, `social.js` | Multiplayer, races and the leaderboard |
