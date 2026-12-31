@@ -1,6 +1,6 @@
-# Every Which Way
+# Everything Alpha
 
-A cel-shaded 3D open-world game that runs in a web browser. It works by touch, with a keyboard and mouse, or with an Xbox controller.
+A cel-shaded 3D open-world game that runs in a web browser. It was called Every Which Way until December 31, 2026, and the web game still shows that name. It works by touch, with a keyboard and mouse, or with an Xbox controller.
 
 ![Cycling across the island in fall](docs/screenshot.png)
 
