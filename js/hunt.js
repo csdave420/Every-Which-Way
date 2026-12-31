@@ -87,7 +87,7 @@ export function claim(q, give) { // tag it, then keep the meat or give it away
 const vest = new Builder().box(0xff6a13, 0, .345, 0, .455, .44, .3).box(0xffe9a8, 0, .3, 0, .462, .045, .306).box(0xffe9a8, 0, .18, 0, .462, .045, .306).mesh(), cap = new Builder().ball(0xff6a13, 0, .25, -.015, .195, .155, .195, 2).box(0xff6a13, 0, .24, .2, .22, .028, .16).mesh(); for (const m of [vest, cap]) m.visible = false; fig.body.add(vest); fig.head.add(cap);
 BAG.hunt = { name: 'Hunting gear', verb: 'Carry', need: 'hunt', tip: 'Walk softly, keep the wind in your face, and get within 35 m.', start() { rest(); B.view = null; B.shot = null; B.a.act = ''; H.sneak = false; H.call = 0; if (!H.season) open('fall'); } };
 export function open(s) { H.season = s; H.tags = { ...SEASON[s].tags }; settle(); for (let i = 0; i < NP; i++) PR[i] = null; }
-export function go(s) { if (s !== H.season || !Object.values(H.tags).some(n => n > 0)) open(s); G.toSeason?.(s); teleport(WILD.lodge[0] - 12, WILD.lodge[1] + 6, -1.9); G.equip('hunt'); G.say(`${SEASON[s].name} season. ${SEASON[s].text}.`); }
+export function go(s) { if (G.locked?.('hunt')) return G.onNeed('hunt'); if (s !== H.season || !Object.values(H.tags).some(n => n > 0)) open(s); G.toSeason?.(s); teleport(WILD.lodge[0] - 12, WILD.lodge[1] + 6, -1.9); G.equip('hunt'); G.say(`${SEASON[s].name} season. ${SEASON[s].text}.`); }
 const leave = () => { B.view = null; rest(); stow(); };
 MODES.hunt = dt => {
   const q = downed(); if (I.hit.use && q && B.st !== 'draw' && !(B.wait > 0)) { I.hit.use = false; G.onHunt?.(q); return; } if (I.hit.sneak) { H.sneak = !H.sneak; G.sfx('tick'); if (H.sneak && !H.taught) { H.taught = true; G.say('Sneaking: slower, quieter and harder to see.'); } }

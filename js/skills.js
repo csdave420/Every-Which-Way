@@ -1,5 +1,5 @@
 // Skill trees. Using something earns experience in it, experience earns points, and points buy skills down each branch.
-export const save = { xp: {}, tree: {}, lic: {}, best: {}, stat: { jumps: 0, riders: 0, climb: 0, warn: 0, aces: 0, goals: 0, wins: 0 }, loot: {}, log: {}, money: 40, moneyAt: 0, jobs: {}, own: {}, paint: {}, home: null, opt: { invert: false, sound: true } };
+export const save = { xp: {}, tree: {}, lic: {}, best: {}, stat: { jumps: 0, riders: 0, climb: 0, warn: 0, aces: 0, goals: 0, wins: 0 }, loot: {}, log: {}, money: 0, moneyAt: 0, jobs: {}, own: {}, paint: {}, home: null, opt: { invert: false, sound: true } };
 
 const wheels = (back, front, legs, glide, third) => ({
   cols: [

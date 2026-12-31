@@ -35,12 +35,12 @@ const showRide = g => { for (const k in RIDE) RIDE[k].visible = k === g; };
 export const rider = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group();
 rider.rotation.order = 'YXZ'; rider.add(pivot); pivot.add(inner); inner.add(fig.g, ...Object.values(RIDE)); rider.add(chute); chute.visible = false; showRide(null); scene.add(rider);
 
-const SPEC = {
+export const SPEC = {
   car: { name: 'Car', max: 44, rev: 9, acc: 8.5, brk: 16, wb: 2.6, st: .6, lat: 11, circ: [-1.25, 1.25], r: 1.02, off: .5, cam: [7.5, 2.7], reach: 3.4, side: 1.9 },
   moto: { name: 'Motorcycle', max: 52, rev: 2, acc: 11, brk: 15, wb: 1.5, st: .55, lat: 12, circ: [-.5, .6], r: .5, off: .55, cam: [5.4, 2.3], reach: 2.6, side: 1.1 },
   truck: { name: 'Truck', max: 27, rev: 4, acc: 3.1, brk: 8.5, wb: 3.9, st: .6, lat: 6, circ: [-1.6, 1.9], r: 1.25, off: .45, cam: [22, 8.5], reach: 4.4, side: 2.3 }
 };
-const FLY = {
+export const FLY = {
   plane: { name: 'Plane', T: 8.6, D: .0021, Vs: 23, rot: 27, bank: 1.05, cam: [14, 4.2], reach: 6.5, trim: 0 },
   glider: { name: 'Glider', T: 0, D: .00066, Vs: 15, rot: 17, bank: .95, cam: [13, 3.6], reach: 6.5, trim: 25 }
 };
@@ -154,6 +154,7 @@ const face = (y = G.yaw) => [sin(y), cos(y)], P = G.p, I = G.inp;
 const showRider = v => { rider.visible = v; };
 const upright = () => { pivot.rotation.set(0, 0, 0); pivot.position.set(0, 0, 0); inner.position.set(0, 0, 0); fig.g.rotation.y = 0; fig.g.position.set(0, 0, 0); };
 export function wear(g) { // null = walk
+  if (g && G.locked?.(g)) return G.onNeed?.(g);
   if (g && save.opt.ride !== g) { save.opt.ride = g; G.dirty = true; } // what F gets back out
   G.gear = g; fig.gear(g ?? ''); showRide(g); fig.helmet.visible = !!g; upright(); CB.list = []; CB.pts = 0; Object.assign(roll, { v: 0, vy: 0, vg: 0, air: false, spin: 0, sv: 0, bal: 0, lift: 0, balT: 0, tk: null, grab: null, grind: null, vert: 0, prone: false, carve: false, side: 1, table: 0 }); G.mode = g ? 'roll' : 'foot'; G.veh = null; G.vel.set(0, 0, 0); showRider(true); chute.visible = false; rider.rotation.set(0, G.yaw, 0); if (g) { G.sfx('pop'); G.cam.free = 0; }
 }
@@ -164,6 +165,7 @@ export const LIGHT = new Set(), people = []; // modes from sky.js that share wal
 export function foot(dt, o = null) { // o: carrying something that changes how you walk {v speed, j jump, g gravity, light}
   const [fx, fz] = face(G.cam.yaw), m0 = Math.hypot(I.x, I.y), m = Math.min(1, m0), wq = 1 / Math.max(1, m0), wx = (fx * I.y - fz * I.x) * wq, wz = (fz * I.y + fx * I.x) * wq;
   const g = groundAt(P.x, P.z, P.y), lvl = G.waterAt?.(P.x, P.z) ?? SEA, wade = P.y < lvl ? clamp((lvl - g) / 1.2) : 0, swim = lvl - g > 1.2 && P.y < lvl - .6 && G.mode !== 'dive', sp = (swim ? 3 : m > .85 ? 7.6 : m * 4.6) * (o?.v ?? 1) * (G.legs ?? 1) * (1 - wade * .55), k = G.ground ? 12 : 3; if (swim && !o && G.toSwim) return G.toSwim(lvl);
+  if (!swim && G.locked?.('swim') && m > .05 && G.ground && G.mode !== 'dive' && !o?.light) { const ax = P.x + wx / m * .9, az = P.z + wz / m * .9; if ((G.waterAt?.(ax, az) ?? SEA) - groundAt(ax, az, P.y) > 1.05 && P.y < lvl + .3) { G.vel.x = G.vel.z = 0; if (G.t - (G.wet ?? -99) > 20) { G.wet = G.t; G.say('That’s too deep. You can’t swim yet, but lessons are cheap in the shop.'); } return void (fig.pose('walk', dt, { amp: .05, rate: 3 }), rider.position.copy(P), rider.rotation.set(0, G.yaw = dampAngle(G.yaw, Math.atan2(wx, wz), 11, dt), 0)); } }
   if (wade > .1 && G.ground && Math.random() < dt * 5 * Math.hypot(G.vel.x, G.vel.z)) puff(P.x, lvl, P.z, 1, 1.1 + wade, .1, 0xd8f4f5);
   G.vel.x = damp(G.vel.x, m > .05 ? wx / m * sp : 0, k, dt); G.vel.z = damp(G.vel.z, m > .05 ? wz / m * sp : 0, k, dt); if (m > .05) G.yaw = dampAngle(G.yaw, Math.atan2(wx, wz), 11, dt);
   if (G.ground && !swim) { const h2 = groundAt(P.x + G.vel.x * .12, P.z + G.vel.z * .12, P.y), v = Math.hypot(G.vel.x, G.vel.z); if (v > .5 && (h2 - g) / (v * .12) > 1.05) { G.vel.x *= .2; G.vel.z *= .2; C.steep = true; if (!o && canGrip() && (C.press += dt) > .1) return grab(null); } }
@@ -187,7 +189,8 @@ export function foot(dt, o = null) { // o: carrying something that changes how y
 export const staMax = () => Math.round([30, 60, 110, 190][has('climb', 'sta1') + has('climb', 'sta2') + has('climb', 'sta3')] * (G.lungs ?? 1)) + (G.pep > 0 ? 15 : 0); // a beginner gets about 13 m up: trees and low roofs, but not the tower's first ledge
 export const C = G.climb = { o: null, nx: 0, nz: 0, sta: 30, out: false, press: 0, leap: 0, rest: 0, r: .4 };
 C.sta = staMax();
-const canGrip = () => !C.out && C.sta > 5;
+const canGrip = () => !C.out && C.sta > 5 && !cantClimb(); let asked = -99, times = 0;
+function cantClimb() { if (!G.locked?.('climb')) return false; if (G.t - asked > 30 && times < 4) { asked = G.t; times++; G.say('You can’t climb yet. Lessons are in the shop: tap Work, then Shop.'); } return true; }
 function grab(o, nx, nz) { C.o = o; C.press = C.leap = 0; C.gasp = has('climb', 'gasp'); C.low = G.ground; G.mode = 'climb'; G.vel.set(0, 0, 0); G.ground = false; if (o) { C.nx = nx; C.nz = nz; C.r = o.t === 1 ? Math.hypot(P.x - o.x, P.z - o.z) : 0; } if (!C.told) { C.told = 1; G.say('Climbing. Watch your stamina: rest on a ledge before it runs out.'); } }
 function letGo(push, vy = 0) { const [fx, fz] = face(); G.mode = 'foot'; G.vel.set(-fx * push, vy, -fz * push); G.ground = false; C.press = -.45; pivot.rotation.set(0, 0, 0); }
 // how wide a tree is at a given height, so you climb around the leaves instead of through them
@@ -240,7 +243,7 @@ const pressed = () => Math.abs(I.y) > Math.abs(I.x) ? I.y > .4 ? 'up' : I.y < -.
 /* ---------- anything you ride, push or slide ---------- */
 const slip = { y: 0 };
 function rolling(dt) {
-  const r = roll, g = GEAR[G.gear], q = G.gear, foot = footed(), kicks = foot === 'Kick', pedals = foot === 'Pedal', tr = tricking(), T = TRICKS[q], sl = !!g.slide, master = clamp((has(q, 'steady') ? .6 : 0) + save.xp[q] / 2600); let h = groundAt(P.x, P.z, P.y); const k = surf.k, ramp = surf.ramp ?? (r.air ? null : r.rp); r.rp = surf.ramp; // the ramp you're on, or were on a moment ago
+  const r = roll, g = G.tuned?.(G.gear) ?? GEAR[G.gear], q = G.gear, foot = footed(), kicks = foot === 'Kick', pedals = foot === 'Pedal', tr = tricking(), T = TRICKS[q], sl = !!g.slide, master = clamp((has(q, 'steady') ? .6 : 0) + save.xp[q] / 2600); let h = groundAt(P.x, P.z, P.y); const k = surf.k, ramp = surf.ramp ?? (r.air ? null : r.rp); r.rp = surf.ramp; // the ramp you're on, or were on a moment ago
   const mul = has(q, 'rough') && k !== 3 ? Math.max(g.surf[k], q === 'bike' ? .9 : .6) : g.surf[k], drop = () => { r.bal = 0; r.air = false; r.spin = 0; r.tk = r.grab = r.grind = null; r.vert = 0; CB.list = []; CB.pts = 0; }, fall = (x, y, z, why) => { if (has(q, 'save') && G.t - (r.saved ?? -99) > 10) { r.saved = G.t; drop(); r.v *= .55; G.say('Saved it.'); G.sfx('land'); return; } drop(); tumble(x, y, z, why, 4 + Math.abs(r.v) * 1.1); }; let [fx, fz] = face();
   if (h < SEA - .7 && P.y < SEA) { wear(null); G.say(sl ? 'That doesn’t float. It’s back in your bag.' : 'Skates and bikes don’t float. Yours is back in your bag.'); puff(P.x, SEA, P.z, 14, 4, .5, 0xd8f4f5); G.sfx('splash'); return; }
   if (CB.list.length && !r.air && !r.grind && !r.bal && (CB.t -= dt) <= 0) bank();
@@ -327,7 +330,7 @@ function catchRail(r, fx, fz) { // drop onto a rail and slide along it
 }
 function grinding(dt, r, q) {
   const e = r.grind, R = e.R, sl = (R[4] - R[1]) / e.L * e.d; r.v = Math.max(2.5, r.v - (9.8 * sl + .5) * dt); e.s += e.d * r.v * dt; e.t += dt; const t = clamp(e.s / e.L); P.set(lerp(R[0], R[3], t), lerp(R[1], R[4], t) + .02, lerp(R[2], R[5], t)); r.pitch = damp(r.pitch, Math.atan(sl), 12, dt); r.lean = damp(r.lean, sin(G.t * 7) * .06, 9, dt); r.spin = damp(r.spin, e.side ? Math.PI / 2 * Math.sign(r.spin || 1) : 0, 9, dt); gain(q, dt * 1.6); if (Math.random() < dt * 26) puff(P.x, P.y, P.z, 1, 1.4, .13, 0xffd97a);
-  const off = e.s <= 0 || e.s >= e.L, hop = I.hit.jump; if (!off && !hop) return; if (e.t > .2) add(e.side ? (GEAR[q].slide ? 'Boardslide' : 'Boardslide') : q === 'bmx' ? 'Peg grind' : '50-50', 100 + 130 * e.t); const [fx, fz] = face(); r.grind = null; r.air = true; r.airT = 0; r.spin = e.side ? 0 : r.spin; r.vy = hop ? GEAR[q].jump * K(q, 'high', 1.35) : sl * r.v + .8; P.x += fx * .2; P.z += fz * .2; if (hop) { I.hit.jump = false; G.sfx('hop'); }
+  const off = e.s <= 0 || e.s >= e.L, hop = I.hit.jump; if (!off && !hop) return; if (e.t > .2) add(e.side ? (GEAR[q].slide ? 'Boardslide' : 'Boardslide') : q === 'bmx' ? 'Peg grind' : '50-50', 100 + 130 * e.t); const [fx, fz] = face(); r.grind = null; r.air = true; r.airT = 0; r.spin = e.side ? 0 : r.spin; r.vy = hop ? (G.tuned?.(q) ?? GEAR[q]).jump * K(q, 'high', 1.35) : sl * r.v + .8; P.x += fx * .2; P.z += fz * .2; if (hop) { I.hit.jump = false; G.sfx('hop'); }
 }
 function pose(dt, r, g, q, sl, tr) {
   if (r.bal) r.dir = r.bal; r.lift = damp(r.lift, r.bal ? 1 : 0, r.bal ? 6 : 10, dt); const tk = r.tk, u = tk ? clamp(tk.t / tk.sec) : 0, over = tk && (tk.kind === 'back' || tk.kind === 'front');
@@ -357,12 +360,13 @@ function tumbling(dt) {
 }
 
 /* ---------- falling and the parachute ---------- */
-export function startFall(top = P.y) { G.mode = 'fall'; G.veh = null; G.fallTop = top; G.flips = 0; G.flipT = 0; showRider(true); fig.helmet.visible = true; chute.visible = false; G.say('Steer with the stick, then open your parachute.'); }
+export function startFall(top = P.y) { G.noPack = 0; G.mode = 'fall'; G.veh = null; G.fallTop = top; G.flips = 0; G.flipT = 0; showRider(true); fig.helmet.visible = true; chute.visible = false; G.say('Steer with the stick, then open your parachute.'); }
 const agl = () => P.y - Math.max(groundAt(P.x, P.z, P.y), SEA);
 function falling(dt) {
   const [fx, fz] = face(G.cam.yaw), v = G.vel, wx = fx * I.y - fz * I.x, wz = fz * I.y + fx * I.x; const tr = 17 * K('chute', 'track', 1.4); gain('chute', dt * .9); const w = windAt(P.x, P.y, P.z, wv); v.x = damp(v.x, wx * tr + w.x, .9, dt); v.z = damp(v.z, wz * tr + w.z, .9, dt); v.y += (-9.8 + (v.y < 0 ? 9.8 * (v.y / K('chute', 'slow', 40, 50)) ** 2 : 0)) * dt; if (I.hit.flip && !(G.flipT > 0)) { G.flipT = .8; G.sfx('hop'); } if (G.flipT > 0) { G.flipT -= dt; if (G.flipT <= 0) { gain('chute', 3); G.flips = (G.flips ?? 0) + 1; G.say(G.flips > 1 ? `${G.flips} flips` : 'Flip'); } } P.addScaledVector(v, dt); collide(P, .5, P.y);
   if (Math.hypot(v.x, v.z) > 2) G.yaw = dampAngle(G.yaw, Math.atan2(v.x, v.z), 3, dt); const h = agl(); fig.pose('fall', dt, { rate: 9 }); rider.position.copy(P); rider.rotation.set(G.flipT > 0 ? (1 - G.flipT / .8) * Math.PI * 2 : 0, G.yaw, I.x * .3); G.shake = Math.max(G.shake, clamp(-v.y / 50) * .05);
-  if (I.hit.open || (h < 42 && G.fallTop - (P.y - h) > 90)) { if (!I.hit.open) G.say('Your reserve opened automatically.'); G.mode = 'chute'; chute.visible = true; chute.scale.setScalar(.05); G.cs = Math.hypot(v.x, v.z); G.flare = 1; G.sfx('whoosh'); G.cam.yaw = G.yaw; if (!G.toldWind) { G.toldWind = 1; G.say('The wind carries you too. Turn into it before you land.'); } return; }
+  const pack = !G.locked?.('chute'); if (!pack && !G.noPack) { G.noPack = 1; G.say('No parachute! Aim for water.'); }
+  if (pack && (I.hit.open || (h < 42 && G.fallTop - (P.y - h) > 90))) { if (!I.hit.open) G.say('Your reserve opened automatically.'); G.mode = 'chute'; chute.visible = true; chute.scale.setScalar(.05); G.cs = Math.hypot(v.x, v.z); G.flare = 1; G.sfx('whoosh'); G.cam.yaw = G.yaw; if (!G.toldWind) { G.toldWind = 1; G.say('The wind carries you too. Turn into it before you land.'); } return; }
   if (h <= 0) { const water = heightAt(P.x, P.z) < SEA - .5; P.y = groundAt(P.x, P.z, P.y); puff(P.x, P.y, P.z, 16, 5, .6, water ? 0xd8f4f5 : undefined); if (water) { G.onHurt?.((-22 - v.y) * 1.6); P.y = SEA - 1; wear(null); G.sfx('splash'); } else tumble(v.x * .4, 5, v.z * .4, v.y < -20 ? 'You bounced. Open the parachute sooner next time.' : 'Rough landing.', clamp((-8 - v.y) * 2.6, 10, 100)); }
 }
 function chuting(dt) {
@@ -427,7 +431,7 @@ const q3 = new V3(), wv = {}, ln = {};
 
 /* ---------- balloon: the wind turns as you climb, so height is your steering ---------- */
 function ballooning(dt) {
-  const v = G.veh, h = Math.max(groundAt(v.x, v.z, v.y + .5), heightAt(v.x, v.z) < SEA ? SEA - .3 : -99); v.heat = clamp(v.heat + ((I.b.burn ? .24 * K('balloon', 'burner', 1.45) : 0) - (I.b.vent ? .34 * K('balloon', 'vent', 1.5) : 0) - (.022 + v.heat * .012) * K('balloon', 'warm', .6)) * dt); v.obj.flame.visible = !!I.b.burn; if (I.b.burn) v.obj.flame.scale.set(1, .8 + Math.random() * .5, 1);
+  const v = G.veh, h = Math.max(groundAt(v.x, v.z, v.y + .5), heightAt(v.x, v.z) < SEA ? SEA - .3 : -99); const pk = G.perk?.('balloon') ?? 1; v.heat = clamp(v.heat + ((I.b.burn ? .24 * pk * K('balloon', 'burner', 1.45) : 0) - (I.b.vent ? .34 * pk * K('balloon', 'vent', 1.5) : 0) - (.022 + v.heat * .012) * K('balloon', 'warm', .6)) * dt); v.obj.flame.visible = !!I.b.burn; if (I.b.burn) v.obj.flame.scale.set(1, .8 + Math.random() * .5, 1);
   v.vy = damp(v.vy, (v.heat - .5) * 15 * (v.y > K('balloon', 'high', 820, 520) && v.heat > .5 ? 0 : 1), K('balloon', 'quick', 1.1, .5), dt); const aloft = v.y > h + .15, w = windAt(v.x, v.y, v.z, wv), k = aloft ? .3 : 5, tw = K('balloon', 'tail', 1.4) * clamp((v.y - h) / 12), sd = K('balloon', 'side', 4.5, 0) * clamp((v.y - h) / 6), [cx, cz] = face(G.cam.yaw); v.vx = damp(v.vx, aloft ? w.x * tw + (cx * I.y - cz * I.x) * sd : 0, k, dt); v.vz = damp(v.vz, aloft ? w.z * tw + (cz * I.y + cx * I.x) * sd : 0, k, dt); if (aloft) { gain('balloon', dt * .38); v.aloft = (v.aloft ?? 0) + dt; } const far = Math.hypot(v.x, v.z); if (far > 1500) { v.vx -= v.x / far * 6 * dt; v.vz -= v.z / far * 6 * dt; }
   v.x += v.vx * dt; v.z += v.vz * dt; v.y += (v.vy + (aloft ? w.up * .5 : 0)) * dt; q3.set(v.x, v.y, v.z); collide(q3, 1.3, v.y, 12); v.x = q3.x; v.z = q3.z; if (v.y <= h) { if ((v.aloft ?? 0) > 15) { if (v.aloft > 60) gain('balloon', 16); G.say('Touchdown.'); } v.aloft = 0; if (v.vy < -3.5) { if (!has('balloon', 'basket')) G.shake = .3; else v.vx = v.vz = 0; G.sfx('land'); } v.y = h; v.vy = Math.max(0, v.vy); } v.yaw += dt * .015;
   P.set(v.x, v.y, v.z); fig.pose('walk', dt, { amp: 0 }); if (I.b.burn) fig.arm[0].rotation.x = -2.8; if (Math.hypot(I.x, I.y) > .2) G.yaw = dampAngle(G.yaw, G.cam.yaw + Math.atan2(-I.x, I.y), 8, dt); rider.position.set(v.x, v.y + .18, v.z); rider.rotation.set(0, G.yaw, 0); sync(v, dt);
@@ -443,6 +447,7 @@ function conducting(dt) {
 
 /* ---------- getting in and out ---------- */
 export function board(v) {
+  v.spec = G.model?.(v) ?? v.spec;
   G.gear = null; fig.gear(''); showRide(null); upright(); G.veh = v; if (v.mine && v.type !== 'boat') { save.opt.ride = 'my:' + v.type; G.dirty = true; } G.cam.free = 0; G.cam.pitch = .2; G.sfx('door');
   if (v.type === 'train') { G.mode = 'train'; showRider(false); G.cam.yaw = v.yaw; const n = W.stations.findIndex((_, i) => i === v.next); G.say(`Next stop: ${W.stations[n].name}. Watch the speed limit.`); return; }
   G.mode = v.spec.mode ? v.spec.mode : v.spec.circ ? 'drive' : v.type === 'balloon' ? 'balloon' : 'fly'; showRider(v.type === 'moto' || v.type === 'balloon' || !!v.spec.rider); fig.helmet.visible = v.type === 'moto'; if (v.type !== 'balloon') G.cam.yaw = v.yaw; else { G.yaw = G.cam.yaw; v.heat = Math.max(v.heat, .3); }
@@ -454,7 +459,7 @@ export function exit() {
   if (v.spec.exit) return v.spec.exit(v, out);
   if (v.spec.circ) { if (Math.abs(v.v) > 3.5) return G.say('Slow down first.'); v.v = 0; const o = v.spec.side; return out(v.x + cos(v.yaw) * o, v.z - sin(v.yaw) * o, groundAt(v.x + cos(v.yaw) * o, v.z - sin(v.yaw) * o, v.y + .5)); }
   const h = groundAt(v.x, v.z, v.y + .5); if (v.type === 'balloon' ? v.y - h < 1.5 : !v.air) { if (v.type !== 'balloon' && v.v > 3) return G.say('Brake to a stop first.'); v.v = v.thr = 0; v.obj.flame && (v.obj.flame.visible = false); return out(v.x + cos(v.yaw) * 2.2, v.z - sin(v.yaw) * 2.2, groundAt(v.x + cos(v.yaw) * 2.2, v.z - sin(v.yaw) * 2.2, v.y + .5)); }
-  if (v.y - h < 25) return G.say('Too low to jump. Climb or land.'); const [fx, fz] = face(v.yaw), sp = v.type === 'balloon' ? 0 : v.v; leave(); wear(null); P.set(v.x + cos(v.yaw) * 2.5, v.y - 1.5, v.z - sin(v.yaw) * 2.5); G.vel.set(v.type === 'balloon' ? v.vx : fx * sp * .7 + wv.x, -2, v.type === 'balloon' ? v.vz : fz * sp * .7 + wv.z); v.lostT = 14; if (v.obj.flame) v.obj.flame.visible = false; G.sfx('whoosh'); startFall(v.y);
+  if (v.y - h < 25) return G.say('Too low to jump. Climb or land.'); if (G.locked?.('chute')) return G.say('You need a parachute to jump out.'); const [fx, fz] = face(v.yaw), sp = v.type === 'balloon' ? 0 : v.v; leave(); wear(null); P.set(v.x + cos(v.yaw) * 2.5, v.y - 1.5, v.z - sin(v.yaw) * 2.5); G.vel.set(v.type === 'balloon' ? v.vx : fx * sp * .7 + wv.x, -2, v.type === 'balloon' ? v.vz : fz * sp * .7 + wv.z); v.lostT = 14; if (v.obj.flame) v.obj.flame.visible = false; G.sfx('whoosh'); startFall(v.y);
 }
 function drift(v, dt) { // an aircraft you jumped out of flies on, then goes home
   v.lostT -= dt; if (v.type === 'balloon') { v.y += 2 * dt; v.x += v.vx * dt; v.z += v.vz * dt; } else { v.pitch = damp(v.pitch, .05, 1, dt); v.bank = damp(v.bank, 0, 1, dt); v.x += sin(v.yaw) * 32 * dt; v.z += cos(v.yaw) * 32 * dt; v.y += 2.5 * dt; } if (v.lostT <= 0) reset(v); else sync(v, dt);
@@ -469,8 +474,8 @@ export const spots = [
 ];
 export function reach() {
   G.near = null; if (!['foot', 'roll', 'dive', 'swim'].includes(G.mode)) return; let b = 1e9;
-  for (const v of vehicles) { if (v.lostT > 0) continue; const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < v.spec.reach && d < b && Math.abs(v.y - P.y) < 3) { b = d; const n = NEED[v.type], ok = !n || save.lic[n]; G.near = { label: ok ? (v.spec.verb ? v.spec.verb : v.type === 'moto' ? 'Ride motorcycle' : v.type === 'plane' || v.type === 'glider' || v.type === 'balloon' ? `Fly ${v.type === 'balloon' ? 'balloon' : v.type}` : `Drive ${v.type}`) : `${v.spec.name}: licence test`, go: () => ok ? board(v) : G.askLicence(n), x: v.x, y: v.y, z: v.z }; } }
-  if (G.mode === 'swim') return; if (!G.near && train.v < .3) for (const c of train.cars) if (Math.hypot(c.position.x - P.x, c.position.z - P.z) < 7.5 && Math.abs(P.y - train.y) < 3) { const ok = save.lic.train; G.near = { label: ok ? 'Drive the train' : 'Train: licence test', go: () => ok ? board(train) : G.askLicence('train') }; }
+  for (const v of vehicles) { if (v.lostT > 0) continue; const d = Math.hypot(v.x - P.x, v.z - P.z); if (d < v.spec.reach && d < b && Math.abs(v.y - P.y) < 3) { b = d; const n = NEED[v.type], ok = !n || save.lic[n], no = G.locked?.(v.type); G.near = { label: no ? G.tag(v.type) : ok ? (v.spec.verb ? v.spec.verb : v.type === 'moto' ? 'Ride motorcycle' : v.type === 'plane' || v.type === 'glider' || v.type === 'balloon' ? `Fly ${v.type === 'balloon' ? 'balloon' : v.type}` : `Drive ${v.type}`) : `${v.spec.name}: licence test`, go: () => no ? G.onNeed(v.type) : ok ? board(v) : G.askLicence(n), x: v.x, y: v.y, z: v.z }; } }
+  if (G.mode === 'swim') return; if (!G.near && train.v < .3) for (const c of train.cars) if (Math.hypot(c.position.x - P.x, c.position.z - P.z) < 7.5 && Math.abs(P.y - train.y) < 3) { const ok = save.lic.train, no = G.locked?.('train'); G.near = { label: no ? G.tag('train') : ok ? 'Drive the train' : 'Train: licence test', go: () => no ? G.onNeed('train') : ok ? board(train) : G.askLicence('train') }; }
   if (!G.near) for (const s of spots) if (Math.hypot(s.x - P.x, s.z - P.z) < s.r && Math.abs(s.y - P.y) < 3 && (!s.on || s.on())) G.near = { label: s.label, go: s.go };
 }
 

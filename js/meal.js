@@ -28,8 +28,8 @@ export function statsPanel() {
 G.onStats = statsPanel; G.bagRows = bagRows; G.onHeal = heal;
 
 /* ---------- the health bar, and how it looks to be hurt ---------- */
-const bar = $('#hp'), fill = bar.querySelector('i'), ouch = $('#ouch'), dark = $('#faint'); let was = -1;
+const bar = $('#hp'), fill = bar.querySelector('i'), ouch = $('#ouch'), dark = $('#faint'), work = $('#bWork'); let was = -1;
 G.onHud = () => {
-  const v = hp(), m = G.mode; bar.hidden = v > 99.4 && !['foot', 'climb', 'tumble', 'roll'].includes(m) || m === 'sport' || m === 'title'; const w = Math.round(v * 2) / 2; if (w !== was) { was = w; fill.style.width = w + '%'; bar.setAttribute('aria-label', `Health ${Math.round(v)} percent`); } bar.className = v < 25 ? 'low' : HP.glow > 0 ? 'glow' : '';
+  const v = hp(), m = G.mode; work.classList.toggle('nudge', !Object.values(save.jobs).some(Boolean)); bar.hidden = v > 99.4 && !['foot', 'climb', 'tumble', 'roll'].includes(m) || m === 'sport' || m === 'title'; const w = Math.round(v * 2) / 2; if (w !== was) { was = w; fill.style.width = w + '%'; bar.setAttribute('aria-label', `Health ${Math.round(v)} percent`); } bar.className = v < 25 ? 'low' : HP.glow > 0 ? 'glow' : '';
   ouch.style.opacity = Math.max(HP.flash, v < 25 && m !== 'title' ? .28 + .12 * Math.sin(performance.now() / 260) : 0).toFixed(2); dark.style.opacity = (HP.out > 0 ? HP.out > 1.7 ? Math.min(1, (3.4 - HP.out) / 1.1) : Math.min(1, HP.out / .9) : 0).toFixed(2);
 };

@@ -11,7 +11,12 @@ export const STROKE = { tread: 'Treading water', back: 'Floating', dog: 'Dog pad
 //             speed, stamina a second, animation rate
 const PACE = { dog: [1.9, 2.1, 6.2], breast: [2.5, .9, 4], crawl: [3.3, 2, 5.6], fly: [4.9, 12, 7] };
 G.waterAt = (x, z) => pondAt(x, z)?.y ?? SEA;
+function rescue() { // you can't swim yet, so someone gets you out
+  G.onHurt?.(6); G.sfx('splash'); puff(P.x, SEA, P.z, 14, 3, .3, FOAM); const x = P.x, z = P.z; for (let r = 3; r < 700; r += 4) for (let a = 0; a < 24; a++) { const X = x + Math.sin(a * .2618) * r, Z = z + Math.cos(a * .2618) * r, h = W.heightAt(X, Z); if (h > SEA + .7 && h < SEA + 14 && !G.waterDeep(X, Z) && !W.inside(X, h + 1, Z)) { teleport(X, Z, Math.atan2(X - x, Z - z)); return G.say('A lifeguard pulled you out. Swimming lessons are in the shop.'); } }
+}
+G.waterDeep = (x, z) => G.waterAt(x, z) - W.heightAt(x, z) > .3;
 G.toSwim = lvl => { // called by walking when the ground drops away
+  if (G.locked?.('swim')) return rescue();
   const vy = G.vel.y; Object.assign(S, { lvl, under: false, st: 'tread', idle: 0, ledge: null, lay: 0, in: true }); G.mode = 'swim'; G.ground = false; fig.pack.visible = false; fig.helmet.visible = false; G.vel.y = Math.max(vy * .4, -6); S.sink = vy < -3 ? .5 : 0;
   if (vy < -3) { puff(P.x, lvl, P.z, 8 + Math.min(-vy, 16), 1.6 - vy * .16, .3, FOAM); G.sfx('splash'); G.shake = Math.min(.2, -vy * .01); } if (!S.told) { S.told = 1; G.say('Swimming. Stop moving to float and get your breath back.'); }
 };
