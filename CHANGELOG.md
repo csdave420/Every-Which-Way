@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 (2026-12-31)
+
+### Changed
+
+- The project is now called Everything Alpha. The game itself is unchanged.
+
 ## 1.1.0 (2026-12-31)
 
 ### Added
