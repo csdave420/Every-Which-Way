@@ -21,7 +21,7 @@ There is also a [Roblox version](https://github.com/csdave420/Everything-Alpha-R
 - **Get on:** start with $0, then use jobs, licence tests, skill trees and stores to buy abilities, better models and homes
 - **Look after yourself:** health, stamina, food and an overall Stats screen
 - **Play together:** see friends live, chat, race them on four courses, compare scores, or pass one device around
-- **Watch the year turn:** spring blossom, summer, fall leaves and a snowy winter
+- **Watch time pass:** 20 minutes of day, then 20 of night, through spring blossom, summer, fall leaves and a snowy winter
 
 ## Host it yourself
 

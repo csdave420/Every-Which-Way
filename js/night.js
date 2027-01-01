@@ -1,14 +1,21 @@
-// Night: the light, the sky, street lamps and headlights. It falls for street races, or whenever you choose it in Settings.
-import { THREE, Builder, PAL, mat, sun, amb, ambBase, dark, clamp, damp, sstep } from './core.js';
+// Day and night: the sun's path, the light, the sky, street lamps and headlights. They take turns, and it's always night in a street race.
+import { THREE, Builder, PAL, mat, sun, amb, ambBase, dark, dusk, clamp, damp, sstep } from './core.js';
 import * as W from './world.js';
 import { save } from './skills.js';
 import { G, scene, vehicles, traffic, racers } from './play.js';
-export const NT = { want: 0, v: 0 }; const { heightAt, groundAt, surf } = W, sin = Math.sin, cos = Math.cos, V3 = THREE.Vector3, M4 = THREE.Matrix4;
-export const timeIs = () => save.opt.time === 'Night' ? 'Night' : 'Day';
-const S = new THREE.Color(.46, .54, .94), A = new THREE.Color(.40, .445, .72), haze = new THREE.Color(0x1c2550), white = new THREE.Color(1, 1, 1), dim = new THREE.Color(.34, .40, .68), T = new THREE.Color();
+const { heightAt, groundAt, surf } = W, sin = Math.sin, cos = Math.cos, V3 = THREE.Vector3, M4 = THREE.Matrix4, NOON = new V3(.52, .74, .42).normalize(); export const NT = { want: 0, v: 0, sun: NOON.clone(), down: null };
+export const HALF = 1200, TURN = 45; // twenty minutes of day, twenty of night, and a minute and a half for each sunset and sunrise
+export const timeIs = () => ['Day', 'Night'].includes(save.opt.time) ? save.opt.time : 'Changing', hour = () => { const t = (Date.now() / 1000 + (G.skew ?? 0)) % (HALF * 2); return t < 0 ? t + HALF * 2 : t; }; // by the real clock, or the game server's, so friends share one sky
+export const isNight = () => timeIs() === 'Changing' ? hour() >= HALF : timeIs() === 'Night', timeLeft = () => HALF - hour() % HALF;
+const fallen = () => { const t = hour(), f = a => sstep(-TURN, TURN, a); return t < HALF / 2 ? 1 - f(t) : t < HALF * 1.5 ? f(t - HALF) : 1 - f(t - HALF * 2); };
+function sunTick(own) { // it crosses the sky by day, and the moonlight comes back the other way
+  const t = hour(), u = t % HALF / HALF, down = t > HALF - TURN && t < HALF * 2 - TURN; if (own) { const a = .891 + (t < HALF ? u - .5 : .5 - u) * 1.9, e = .52 + .42 * sin(Math.PI * u); NT.sun.set(sin(a) * cos(e), sin(e), cos(a) * cos(e)); } else NT.sun.copy(NOON);
+  if (own && NT.down !== null && down !== NT.down && G.mode !== 'title' && !G.forceNight) { G.say(down ? 'The sun is going down. It’ll be night for twenty minutes.' : 'The sun is coming up.'); G.sfx('chime'); } NT.down = down;
+}
+const S = new THREE.Color(.46, .54, .94), A = new THREE.Color(.40, .445, .72), haze = new THREE.Color(0x1c2550), white = new THREE.Color(1, 1, 1), dim = new THREE.Color(.34, .40, .68), warm = new THREE.Color(1.25, .82, .5), glow = new THREE.Color(0xf0905a), T = new THREE.Color();
 export function nightTick(dt) { // after the season has set the sunlight
-  NT.want = G.forceNight || timeIs() === 'Night' ? 1 : 0; NT.v = G.mode === 'title' && NT.first !== false ? NT.want : damp(NT.v, NT.want, 1.5, dt); if (Math.abs(NT.v - NT.want) < .004) NT.v = NT.want; if (G.mode !== 'title') NT.first = false; dark.value = NT.v;
-  sun.color.multiply(T.copy(white).lerp(S, NT.v)); amb.color.copy(ambBase).multiply(T.copy(white).lerp(A, NT.v));
+  const own = timeIs() === 'Changing'; sunTick(own); NT.want = G.forceNight ? 1 : own ? fallen() : timeIs() === 'Night' ? 1 : 0; NT.v = G.mode === 'title' && NT.first !== false ? NT.want : damp(NT.v, NT.want, 1.5, dt); if (Math.abs(NT.v - NT.want) < .004) NT.v = NT.want; if (G.mode !== 'title') NT.first = false; dark.value = NT.v; dusk.value = 4 * NT.v * (1 - NT.v);
+  sun.color.multiply(T.copy(white).lerp(S, NT.v)).multiply(T.copy(white).lerp(warm, dusk.value)); amb.color.copy(ambBase).multiply(T.copy(white).lerp(A, NT.v));
 }
 /* ---------- things with their own flat colours need dimming by hand ---------- */
 let flats = null, was = -1; const collect = () => { flats = []; const seen = new Set(); scene.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshBasicMaterial && !m.userData.glow && !seen.has(m) && m !== W.sky.material && !m.transparent && m.blending === THREE.NormalBlending) { seen.add(m); if (o.geometry?.type === 'PlaneGeometry' && m.map && o !== W.sea && o.geometry.parameters.width < 40) flats.push([m, m.color.clone(), .75]); else flats.push([m, m.color.clone(), 0]); } }); };
@@ -30,7 +37,7 @@ const NB = 44, beamM = addM({ map: beamT, color: 0xbfae7c }), beamI = new THREE.
 const tailP = new Float32Array(NB * 2 * 3), tailG = new THREE.BufferGeometry(); tailG.setAttribute('position', new THREE.BufferAttribute(tailP, 3)); const tailM = new THREE.PointsMaterial({ map: glowT, color: 0xff3a28, size: 1.15, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false }), tails = new THREE.Points(tailG, tailM); tails.frustumCulled = false; tails.renderOrder = 4; scene.add(tails);
 const _m = new M4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new V3(), one = new V3(1, 1, 1), nil = new V3(1e-4, 1e-4, 1e-4);
 export function nightDraw(cam) {
-  const v = NT.v, on = v > .01; stars.visible = moon.visible = poolI.visible = halo.visible = beamI.visible = tails.visible = on; scene.fog.color.lerp(haze, v * .96);
+  const v = NT.v, on = v > .01; stars.visible = moon.visible = poolI.visible = halo.visible = beamI.visible = tails.visible = on; scene.fog.color.lerp(glow, dusk.value * .55).lerp(haze, v * .96);
   if (v !== was) { was = v; if (on && !flats || !flats) collect(); for (const [m, c, k] of flats) m.color.copy(c).multiply(T.copy(white).lerp(dim, v * (1 - k))); const q = W.clouds.material; q.color.set(0xb8b4c4).multiply(T.copy(white).lerp(dim, v)); q.emissive.set(0x58554f).multiplyScalar(1 - v * .88); starM.opacity = v; moonM.opacity = v; poolM.opacity = v * .85; haloM.opacity = v; beamM.opacity = v; tailM.opacity = v; }
   if (!on) return; stars.position.copy(cam.position); moon.position.set(cam.position.x - 1500, cam.position.y + 1250, cam.position.z - 2050); moon.lookAt(cam.position);
   let n = 0; const beam = (x, y, z, yaw, pit, moto) => { if (n >= NB) return; beamI.setMatrixAt(n, _m.compose(_p.set(x + sin(yaw) * 1.6, y + .16, z + cos(yaw) * 1.6), _q.setFromEuler(_e.set(-pit, yaw, 0)), one)); const w = moto ? .02 : .72, b = moto ? 1 : 2.05; for (const s of [-1, 1]) tailP.set([x - sin(yaw) * b + cos(yaw) * w * s, y + (moto ? .9 : .72), z - cos(yaw) * b - sin(yaw) * w * s], (n * 2 + (s > 0 ? 1 : 0)) * 3); n++; };
