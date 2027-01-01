@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- A game server, `server.mjs`, for hosting the game yourself. It serves the game, connects the players and keeps the shared leaderboard.
+- `start-server.bat`, which starts it on Windows
+
+### Fixed
+
+- Multiplayer now works on a self-hosted copy. Before, it only worked on claude.ai.
+- A self-hosted copy without the game server now says why friends can't join, and has a Try again button
+
 ### Changed
 
 - The README links to the Roblox version, which has its own repository

@@ -3,8 +3,9 @@ import { THREE, crowd, scene, save, G, P, PAL, clamp, R, hyp } from './sport.js'
 import { rider, inner, fig, RIDE, vehicles, chute, train } from './play.js';
 import { extra } from './sky.js';
 import * as SK from './skills.js';
+import { relay } from './relay.js';
 export const HUES = [PAL.coral, PAL.teal, PAL.mustard, PAL.blue, PAL.plum, PAL.red, 0x4d9a57, 0x3a3350], PHRASE = ['Hi!', 'Follow me!', 'Race?', 'Nice one!', 'Wait for me!', 'Over here!'];
-export const NET = { st: 'wait', room: null, db: null, id: null, owner: false, edit: false, live: false, friends: new Map(), here: 0, me: '', board: null, boardSt: 'idle', refused: false, race: null };
+export const NET = { st: 'wait', room: null, db: null, id: null, owner: false, edit: false, live: false, friends: new Map(), here: 0, me: '', board: null, boardSt: 'idle', refused: false, race: null, self: !window.claude?.use, why: '' }; // self: a copy somebody hosts, away from claude.ai
 export const clean = s => String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} _.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14), named = () => clean(save.opt.nick), online = () => !!(save.opt.online && named() && NET.st === 'on');
 const num = (v, lo, hi, d = 0) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 
@@ -28,10 +29,11 @@ export async function takeDown() { save.opt.post = false; G.dirty = true; last =
 
 /* ---------- connecting ---------- */
 const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
-(async () => {
-  const use = n => window.claude?.use ? wait(window.claude.use(n), 70000) : null; const [user, db] = await Promise.all([use('user'), use('db')]); if (user) { NET.id = await wait(user.id(), 20000); NET.owner = !!await wait(user.isOwner(), 20000); NET.edit = !!await wait(user.canEdit(), 20000); } NET.db = db; const room = await use('room'); if (!room) { NET.st = 'off'; G.onNet?.(); return; } NET.room = room;
+export async function connect() {
+  NET.st = 'wait'; G.onNet?.(); const own = NET.self ? await relay() : null, use = n => own ? own[n] ?? null : wait(window.claude.use(n), 70000); NET.why = own?.why ?? ''; const [user, db] = await Promise.all([use('user'), use('db')]); if (user) { NET.id = await wait(user.id(), 20000); NET.owner = !!await wait(user.isOwner(), 20000); NET.edit = !!await wait(user.canEdit(), 20000); } NET.db = db; const room = await use('room'); if (!room) { NET.st = 'off'; G.onNet?.(); return; } NET.room = room;
   const dead = () => { NET.st = 'off'; NET.friends.clear(); G.onNet?.(); }; NET.st = 'on'; room.onConnection?.(c => { NET.live = c; G.onNet?.(); }, dead); room.onPeers(ch => { NET.here = ch.peers.filter(p => !p.sameTab && p.kind !== 'agent').length; const me = ch.peers.find(p => p.sameTab); if (me) NET.me = me.peer; for (const p of ch.left) drop(p.peer); for (const p of [...ch.joined, ...ch.updated]) if (!p.sameTab && p.kind !== 'agent') hear(p); G.onNet?.(); }, dead); G.onNet?.();
-})();
+}
+connect();
 setInterval(() => { try { if (save.opt.post || NET.edit) { if (NET.edit && NET.room && NET.friends.size) watchBoard(); post(); } } catch { } }, 6000);
 
 /* ---------- telling others where you are ---------- */
