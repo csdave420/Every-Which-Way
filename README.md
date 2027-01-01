@@ -23,17 +23,36 @@ There is also a [Roblox version](https://github.com/csdave420/Everything-Alpha-R
 - **Play together:** see friends live, race them on four courses, compare scores, or pass one device around
 - **Watch the year turn:** spring blossom, summer, fall leaves and a snowy winter
 
-## Run it on your own computer
+## Host it yourself
 
-There is nothing to build. The game needs a small web server, because browsers don't load modules straight from a folder.
+There is nothing to build. You need [Node.js](https://nodejs.org) 18 or newer, and nothing else.
 
-```
-python3 -m http.server 8000
-```
+- **Windows:** double-click `start-server.bat`
+- **Mac and Linux:** run `node server.mjs`
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. The server window also shows the address for other players on your network. Each player opens that address, taps the Together button (two people), picks a name and taps **Go online**.
 
-You need to be online the first time, because three.js 0.160.1 and the fonts load from the web. A copy that you run yourself saves progress in that browser only. Live multiplayer, the shared leaderboard and cloud saves need the claude.ai version. Racing the clock and pass and play work everywhere.
+| Option | What it does |
+| --- | --- |
+| `--port 8001` | Uses another port. The default is 8000. |
+| `--players 50` | Changes how many can join. The default is 32. |
+| `--data folder` | Saves the leaderboard somewhere else. The default is the `data` folder. |
+
+For players outside your network, open the port on your router or server and give them your public address.
+
+An ordinary web server, such as Caddy or `python3 -m http.server`, still runs the game for one player. It can't connect players to each other, so multiplayer and the shared leaderboard need `server.mjs`. If you put the game behind another web server, have it pass web sockets through as well.
+
+You need to be online, because three.js 0.160.1 and the fonts load from the web. Each player's progress is saved in their own browser. Cloud saves need the claude.ai version.
+
+### In AMP
+
+These steps use AMP's own **Node.js App Runner**. They follow its template, but haven't been tried on a real AMP panel yet.
+
+1. Create an instance from **Node.js App Runner**. Note the port AMP gives it.
+2. In its settings, set **App Download Type** to None, **npm Install Type** to None, **App Name** to `server.mjs`, and **App Command Line Arguments** to `--port` and that port, such as `--port 7777`.
+3. Click **Update**, which installs Node.js.
+4. In the file manager, upload the game's files into `node-server/app`, so that `server.mjs` sits directly in that folder.
+5. Click **Start**.
 
 ## Where things are
 
@@ -57,6 +76,8 @@ You need to be online the first time, because three.js 0.160.1 and the fonts loa
 | `js/sport.js`, `park.js` | Shared sports code, with a file for each sport |
 | `js/fair.js`, `midway.js`, `crew.js`, `counter.js` | Comet Park rides, games and jobs |
 | `js/net.js`, `race.js`, `social.js` | Multiplayer, races and the leaderboard |
+| `js/relay.js` | Connects a self-hosted copy to its game server |
+| `server.mjs`, `start-server.bat` | The game server, and a Windows file that starts it |
 
 ## Branches
 
