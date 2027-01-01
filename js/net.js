@@ -3,9 +3,12 @@ import { THREE, crowd, scene, save, G, P, PAL, clamp, R, hyp } from './sport.js'
 import { rider, inner, fig, RIDE, vehicles, chute, train } from './play.js';
 import { extra } from './sky.js';
 import * as SK from './skills.js';
+import { relay } from './relay.js';
 export const HUES = [PAL.coral, PAL.teal, PAL.mustard, PAL.blue, PAL.plum, PAL.red, 0x4d9a57, 0x3a3350], PHRASE = ['Hi!', 'Follow me!', 'Race?', 'Nice one!', 'Wait for me!', 'Over here!'];
-export const NET = { st: 'wait', room: null, db: null, id: null, owner: false, edit: false, live: false, friends: new Map(), here: 0, me: '', board: null, boardSt: 'idle', refused: false, race: null };
-export const clean = s => String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} _.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14), named = () => clean(save.opt.nick), online = () => !!(save.opt.online && named() && NET.st === 'on');
+export const NET = { st: 'wait', room: null, db: null, id: null, owner: false, edit: false, live: false, friends: new Map(), here: 0, me: '', board: null, boardSt: 'idle', refused: false, race: null, self: !window.claude?.use, why: '', muted: new Set() }; // self: a copy somebody hosts, away from claude.ai
+export const clean = s => String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} _.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14), named = () => clean(save.opt.nick), LONGEST = 120, online = () => !!(save.opt.online && named() && NET.st === 'on');
+// what somebody typed, on one line, without invisible characters or towers of accents
+export const talk = s => [...String(s ?? '').slice(0, 1000).normalize('NFC').replace(/[\p{Cc}\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufeff]/gu, ' ').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('');
 const num = (v, lo, hi, d = 0) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
 
 /* ---------- the leaderboard ---------- */
@@ -28,15 +31,17 @@ export async function takeDown() { save.opt.post = false; G.dirty = true; last =
 
 /* ---------- connecting ---------- */
 const wait = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
-(async () => {
-  const use = n => window.claude?.use ? wait(window.claude.use(n), 70000) : null; const [user, db] = await Promise.all([use('user'), use('db')]); if (user) { NET.id = await wait(user.id(), 20000); NET.owner = !!await wait(user.isOwner(), 20000); NET.edit = !!await wait(user.canEdit(), 20000); } NET.db = db; const room = await use('room'); if (!room) { NET.st = 'off'; G.onNet?.(); return; } NET.room = room;
+export async function connect() {
+  NET.st = 'wait'; G.onNet?.(); const own = NET.self ? await relay({ updated: () => G.heard?.('Server', 2, 'The game has been updated. Refresh the page to get the new version.'), clock: ms => { G.skew = Math.abs(ms) > 2000 ? ms / 1000 : 0; } }) : null, use = n => own ? own[n] ?? null : wait(window.claude.use(n), 70000); NET.why = own?.why ?? ''; const [user, db] = await Promise.all([use('user'), use('db')]); if (user) { NET.id = await wait(user.id(), 20000); NET.owner = !!await wait(user.isOwner(), 20000); NET.edit = !!await wait(user.canEdit(), 20000); } NET.db = db; const room = await use('room'); if (!room) { NET.st = 'off'; G.onNet?.(); return; } NET.room = room;
   const dead = () => { NET.st = 'off'; NET.friends.clear(); G.onNet?.(); }; NET.st = 'on'; room.onConnection?.(c => { NET.live = c; G.onNet?.(); }, dead); room.onPeers(ch => { NET.here = ch.peers.filter(p => !p.sameTab && p.kind !== 'agent').length; const me = ch.peers.find(p => p.sameTab); if (me) NET.me = me.peer; for (const p of ch.left) drop(p.peer); for (const p of [...ch.joined, ...ch.updated]) if (!p.sameTab && p.kind !== 'agent') hear(p); G.onNet?.(); }, dead); G.onNet?.();
-})();
+}
+connect();
 setInterval(() => { try { if (save.opt.post || NET.edit) { if (NET.edit && NET.room && NET.friends.size) watchBoard(); post(); } } catch { } }, 6000);
 
 /* ---------- telling others where you are ---------- */
-const v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), old = new THREE.Vector3(); let clock = 0, shown = false, slow = 0, seq = 0, phrase = null;
-export const say = i => { phrase = [i, ++seq]; G.say(`You: ${PHRASE[i]}`); };
+const v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), old = new THREE.Vector3(); let clock = 0, shown = false, slow = 0, seq = 0, phrase = null, words = null, sends = 0, sent = [];
+export const say = i => { phrase = [i, ++seq]; G.heard?.(named(), save.opt.tint ?? 0, PHRASE[i], true); };
+export const chat = s => { const t = talk(s), now = performance.now(); if (!t || !online()) return false; sent = sent.filter(x => now - x < 8000); if (sent.length >= 5) { G.say('Wait a moment before you send more.'); return false; } sent.push(now); words = [++seq, t]; sends = 3; G.heard?.(named(), save.opt.tint ?? 0, t, true); return true; }; // each line goes out three times, in case one is lost
 const joints = () => { const f = fig, r = o => o.rotation, L = [f.hip.position.y, f.hip.position.z, r(f.body).x, r(f.body).y, r(f.head).x, r(f.head).y, r(f.g).x, r(f.g).z]; for (const a of f.arm) L.push(r(a).x, r(a).z, r(a.e).x); for (const l of f.leg) L.push(r(l).x, r(l).z, r(l.k).x, r(l.f).x); return L.map(v => Math.round(v * 50)); };
 const kinds = {}; vehicles.forEach(v => { v.nth = kinds[v.type] = (kinds[v.type] ?? -1) + 1; });
 function pack(dt) {
@@ -44,7 +49,7 @@ function pack(dt) {
   const w = G.veh; if (w && w !== train && w.obj) { const g = w.obj.g; g.updateWorldMatrix(true, false); g.matrixWorld.decompose(v3, q4, s3); const at = v3.clone(), z = w.last3 ?? at; o.w = [w.type, w.nth ?? 0, ...[v3.x, v3.y, v3.z].map(r2), ...[q4.x, q4.y, q4.z, q4.w].map(r3)]; if (at.distanceTo(z) < 40) o.v = [(at.x - z.x) / dt, (at.y - z.y) / dt, (at.z - z.z) / dt].map(r2); w.last3 = at; if (w.obj.trailer) { const t = w.obj.trailer; o.t = [t.position.x, t.position.y, t.position.z, t.rotation.y].map(r2); } } return o;
 }
 function send(dt) {
-  if (!NET.room || NET.st !== 'on') return; clock += dt; slow += dt; if (!online() || G.mode === 'title') { if (shown) { shown = false; NET.room.presence({ n: null, m: null, r: null, k: null, b: null, ed: null, e: null }).catch(() => { }); } return; } if (clock < .1) return; const patch = { n: named(), k: save.opt.tint ?? 0, m: pack(clock), r: NET.race, w: phrase }; clock = 0; if (!shown || slow > 5) { slow = 0; patch.b = save.opt.post ? { b: mine(), need: NET.refused || !NET.db } : null; patch.ed = NET.edit || null; patch.e = Math.round(+save.opt.year || 0); } shown = true; NET.room.presence(patch).catch(() => { });
+  if (!NET.room || NET.st !== 'on') return; clock += dt; slow += dt; if (!online() || G.mode === 'title') { if (shown) { shown = false; NET.room.presence({ n: null, m: null, r: null, k: null, b: null, ed: null, e: null, tx: null }).catch(() => { }); } return; } if (clock < .1) return; const patch = { n: named(), k: save.opt.tint ?? 0, m: pack(clock), r: NET.race, w: phrase }; clock = 0; if (sends > 0) { sends--; patch.tx = words; } if (!shown || slow > 5) { slow = 0; patch.b = save.opt.post ? { b: mine(), need: NET.refused || !NET.db } : null; patch.ed = NET.edit || null; patch.e = Math.round(+save.opt.year || 0); } shown = true; NET.room.presence(patch).catch(() => { });
 }
 
 /* ---------- hearing from them ---------- */
@@ -53,8 +58,10 @@ function hear(p) {
   const d = p.presence ?? {}, n = clean(d.n); if (!n || !d.m || !Array.isArray(d.m.p)) return drop(p.peer); let f = NET.friends.get(p.peer); if (!f) { f = { peer: p.peer, p: new THREE.Vector3(), q: new THREE.Quaternion(), T: new THREE.Vector3(), Tq: new THREE.Quaternion(), V: new THREE.Vector3(), j: new Array(22).fill(0), J: new Array(22).fill(0), mat: new THREE.Matrix4(), base: new THREE.Matrix4(), feet: [new THREE.Matrix4(), new THREE.Matrix4()], props: {}, fresh: true, by: p.by, id: Math.floor(R() * 5), wp: new THREE.Vector3(), wq: new THREE.Quaternion(), wT: new THREE.Vector3(), wTq: new THREE.Quaternion() }; NET.friends.set(p.peer, f); if (online() && !p.isMe) { G.say(`${n} is here.`); G.sfx('chime'); } }
   if (online() && p.peer < NET.me && d.e !== f.e) { f.e = d.e; G.seasonSync?.(num(d.e, 0, 2880)); } const m = d.m, L = 3000; f.n = n; f.c = num(d.k, 0, HUES.length - 1) | 0; f.by = p.by; f.at = performance.now(); f.T.set(num(m.p[0], -L, L), num(m.p[1], -200, 900), num(m.p[2], -L, L)); f.Tq.set(...Q(m.q, 0)).normalize(); f.V.set(num(m.v?.[0], -90, 90), num(m.v?.[1], -90, 90), num(m.v?.[2], -90, 90)); for (let i = 0; i < 22; i++) f.J[i] = num(m.j?.[i], -400, 400) / 50; f.y = num(m.y, -2, 2); f.gear = typeof m.g === 'string' && Object.hasOwn(RIDE, m.g) ? m.g : ''; f.foot = typeof m.f === 'string' && Object.hasOwn(fig.leg[0].gear, m.f) ? m.f : ''; f.seen = !!m.s; f.helmet = !!m.h; f.chute = !!m.c;
   f.w = null; if (Array.isArray(m.w) && vehicles.some(v => v.type === m.w[0])) { f.w = m.w[0]; f.nth = num(m.w[1], 0, 20) | 0; f.wT.set(num(m.w[2], -L, L), num(m.w[3], -200, 900), num(m.w[4], -L, L)); f.wTq.set(...Q(m.w, 5)).normalize(); f.tr = Array.isArray(m.t) ? m.t.map(v => num(v, -L, L)) : null; }
-  f.r = d.r && typeof d.r === 'object' ? { k: String(d.r.k ?? '').slice(0, 12), s: String(d.r.s ?? '').slice(0, 8), n: num(d.r.n, -5, 60), h: String(d.r.h ?? '').slice(0, 40), p: num(d.r.p, 0, 999), t: num(d.r.t, 0, 36000), id: num(d.r.id, 0, 1e9) } : null; f.b = tidy(d.b ? { n, c: f.c, b: d.b.b } : null); f.need = !!d.b?.need; if (Array.isArray(d.w) && d.w[1] !== f.sq) { const first = f.sq === undefined; f.sq = d.w[1]; const t = PHRASE[num(d.w[0], 0, PHRASE.length - 1) | 0]; if (!first || f.told) { f.said = t; f.saidT = 5; if (online()) { G.say(`${n}: ${t}`); G.sfx('pop'); } } } f.told = true;
+  f.r = d.r && typeof d.r === 'object' ? { k: String(d.r.k ?? '').slice(0, 12), s: String(d.r.s ?? '').slice(0, 8), n: num(d.r.n, -5, 60), h: String(d.r.h ?? '').slice(0, 40), p: num(d.r.p, 0, 999), t: num(d.r.t, 0, 36000), id: num(d.r.id, 0, 1e9) } : null; f.b = tidy(d.b ? { n, c: f.c, b: d.b.b } : null); f.need = !!d.b?.need; if (Array.isArray(d.w) && d.w[1] !== f.sq) { const first = f.sq === undefined; f.sq = d.w[1]; const t = PHRASE[num(d.w[0], 0, PHRASE.length - 1) | 0]; if (!first || f.told) heard(f, t); }
+  if (Array.isArray(d.tx) && d.tx[0] !== f.tq) { f.tq = d.tx[0]; const t = typeof d.tx[1] === 'string' ? talk(d.tx[1]) : ''; if (t && f.told) heard(f, t); } f.told = true;
 }
+function heard(f, t) { const now = performance.now(); f.talk = (f.talk ?? []).filter(x => now - x < 8000); if (!online() || NET.muted.has(f.by ?? f.peer) || f.talk.length >= 8) return; f.talk.push(now); f.said = t; f.saidT = 4 + t.length * .05; G.heard?.(f.n, f.c, t); G.sfx('pop'); }
 function drop(id) { const f = NET.friends.get(id); if (!f) return; for (const k in f.props) scene.remove(f.props[k]); NET.friends.delete(id); if (online() && !f.quiet) G.say(`${f.n} left.`); }
 
 /* ---------- drawing them ---------- */
@@ -70,5 +77,5 @@ export function netDraw(dt) {
   if (!L.length && !people) return; people ??= crowd(12); people(L); for (const a of L) if (a.f.foot) for (const i of [0, 1]) { const src = fig.leg[i].gear[a.f.foot], o = prop(a.f, 'f' + a.f.foot + i, () => src.clone(true)); src.updateMatrix(); o.matrix.multiplyMatrices(a.feet[i], src.matrix); o.matrixWorldNeedsUpdate = true; }
 }
 let then = 0; extra.push(() => { const now = performance.now(), dt = Math.min(.25, (now - then) / 1000); then = now; send(dt); netDraw(dt); }); // by the clock, so it carries on while you're in a menu
-export const plates = () => online() ? [...NET.friends.values()].filter(f => performance.now() - f.at < 15000 && f.d < 600).map(f => ({ x: f.p.x, y: f.p.y + (f.w ? 3 : 2.25), z: f.p.z, t: f.saidT > 0 ? `${f.n}: ${f.said}` : f.d > 60 ? `${f.n}, ${Math.round(f.d / 10) * 10} m` : f.n, cls: 'pal' })) : [];
+export const plates = () => online() ? [...NET.friends.values()].filter(f => performance.now() - f.at < 15000 && f.d < 600).map(f => ({ x: f.p.x, y: f.p.y + (f.w ? 3 : 2.25), z: f.p.z, t: f.saidT > 0 ? `${f.n}: ${f.said.length > 42 ? f.said.slice(0, 40).trim() + '…' : f.said}` : f.d > 60 ? `${f.n}, ${Math.round(f.d / 10) * 10} m` : f.n, cls: 'pal' })) : [];
 export const palDots = () => online() ? [...NET.friends.values()].filter(f => performance.now() - f.at < 15000).map(f => ({ x: f.p.x, z: f.p.z, c: '#' + HUES[f.c].toString(16).padStart(6, '0') })) : [];

@@ -1,0 +1,46 @@
+[
+    {
+        "UpdateStageName": "Game Download",
+        "UpdateSourcePlatform": "All",
+        "UpdateSource": "FetchURL",
+        "UpdateSourceData": "https://github.com/csdave420/Every-Which-Way/raw/main/builds/latest/EverythingAlpha.zip",
+        "UpdateSourceArgs": "EverythingAlpha.zip",
+        "UpdateSourceTarget": "{{$FullBaseDir}}",
+        "UnzipUpdateSource": true,
+        "OverwriteExistingFiles": true,
+        "DeleteAfterExtract": true,
+        "UpdateSourceConditionSetting": "GameStream",
+        "UpdateSourceConditionValue": "latest",
+        "SkipOnFailure": false
+    },
+    {
+        "UpdateStageName": "Game Download",
+        "UpdateSourcePlatform": "All",
+        "UpdateSource": "FetchURL",
+        "UpdateSourceData": "https://github.com/csdave420/Every-Which-Way/raw/main/builds/{{SpecificGameVersion}}/EverythingAlpha-{{SpecificGameVersion}}.zip",
+        "UpdateSourceArgs": "EverythingAlpha.zip",
+        "UpdateSourceTarget": "{{$FullBaseDir}}",
+        "UnzipUpdateSource": true,
+        "OverwriteExistingFiles": true,
+        "DeleteAfterExtract": true,
+        "UpdateSourceConditionSetting": "GameStream",
+        "UpdateSourceConditionValue": "specificversion",
+        "SkipOnFailure": false
+    },
+    {
+        "UpdateStageName": "Node.js Download",
+        "UpdateSourcePlatform": "Linux",
+        "UpdateSource": "Executable",
+        "UpdateSourceData": "/bin/bash",
+        "UpdateSourceArgs": "-c \"cd everything-alpha || exit 1; case $(uname -m) in x86_64) A=x64;; aarch64) A=arm64;; *) echo \\\"Unsupported processor $(uname -m)\\\"; exit 1;; esac; I=$(node/bin/node --version 2>/dev/null); S=$(wget -qO- https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt | grep -E \\\"node-v[0-9.]+-linux-$A[.]tar[.]gz\\\"); F=${S##* }; V=${F#node-}; V=${V%%-linux*}; if [ -z \\\"$V\\\" ]; then [ -n \\\"$I\\\" ] && echo \\\"Could not look up Node.js, keeping $I\\\" && exit 0; echo \\\"Could not reach nodejs.org to get Node.js\\\"; exit 1; fi; if [ \\\"$I\\\" = \\\"$V\\\" ]; then echo \\\"Node.js $V already installed\\\"; exit 0; fi; rm -rf node.new \\\"$F\\\"; wget -qO \\\"$F\\\" \\\"https://nodejs.org/dist/$V/$F\\\" && echo \\\"${S%% *}  $F\\\" | sha256sum -c --quiet && mkdir node.new && tar -xzf \\\"$F\\\" -C node.new --strip-components=1 && rm -rf node \\\"$F\\\" && mv node.new node && echo \\\"Node.js $V installed\\\" || { echo \\\"The Node.js download failed\\\"; exit 1; }\"",
+        "SkipOnFailure": false
+    },
+    {
+        "UpdateStageName": "Node.js Download",
+        "UpdateSourcePlatform": "Windows",
+        "UpdateSource": "Executable",
+        "UpdateSourceData": "powershell.exe",
+        "UpdateSourceArgs": "-NoProfile -Command \"$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Set-Location everything-alpha; $I = ''; if (Test-Path node/node.exe) { $I = & node/node.exe --version }; try { $S = (Invoke-WebRequest -UseBasicParsing -Uri 'https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt').Content; if ($S -is [byte[]]) { $S = [Text.Encoding]::UTF8.GetString($S) } } catch { $S = '' }; $M = [regex]::Match($S, '([0-9a-f]{64}) +(node-(v[0-9.]+)-win-x64)[.]zip'); if (-not $M.Success) { if ($I) { Write-Output ('Could not look up Node.js, keeping ' + $I); exit 0 }; Write-Output 'Could not reach nodejs.org to get Node.js'; exit 1 }; $N = $M.Groups[2].Value; $V = $M.Groups[3].Value; if ($I -eq $V) { Write-Output ('Node.js ' + $V + ' already installed'); exit 0 }; try { Invoke-WebRequest -UseBasicParsing -Uri ('https://nodejs.org/dist/' + $V + '/' + $N + '.zip') -OutFile node.zip -ErrorAction Stop; if ((Get-FileHash node.zip -Algorithm SHA256).Hash -ne $M.Groups[1].Value) { throw 'the file is damaged' }; Remove-Item $N -Recurse -Force -ErrorAction SilentlyContinue; Expand-Archive node.zip . -Force -ErrorAction Stop; Remove-Item node -Recurse -Force -ErrorAction SilentlyContinue; Rename-Item $N node -ErrorAction Stop; Remove-Item node.zip -Force; Write-Output ('Node.js ' + $V + ' installed') } catch { Write-Output ('The Node.js download failed: ' + $_); exit 1 }\"",
+        "SkipOnFailure": false
+    }
+]

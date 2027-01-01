@@ -44,6 +44,7 @@ import './driftui.js';
 import * as NW from './net.js';
 import * as RC from './race.js';
 import './social.js';
+import './chat.js';
 const { wisps, blow, weather, windAt } = WIND;
 const { G, save, scene, vehicles, first, put, reset } = PL, $ = q => document.querySelector(q);
 
@@ -51,7 +52,6 @@ const canvas = $('#c'), coarse = matchMedia('(pointer:coarse)').matches; if (coa
 const R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); R.outputColorSpace = THREE.LinearSRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
 const cam = new THREE.PerspectiveCamera(60, 1, .4, 4200), post = makePost(R); scene.fog = new THREE.Fog(PAL.haze, 700, 3000); scene.add(W.world, wisps, sun, sun.target, amb);
 sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; Object.assign(sun.shadow.camera, { near: 1, far: 420 });
-const SUN = new THREE.Vector3(.52, .74, .42).normalize();
 
 let ratio = Math.min(devicePixelRatio || 1, coarse ? 1.6 : 2);
 function size() { view.read(); const w = view.w, h = view.h; R.setPixelRatio(ratio); R.setSize(w, h, false); post.size(Math.max(1, Math.floor(w * ratio)), Math.max(1, Math.floor(h * ratio)), ratio < 1.7 ? 4 : 0); cam.aspect = w / h; }
@@ -76,7 +76,7 @@ function camera(dt) {
 }
 function light() {
   const far = G.mode === 'title' ? 240 : G.mode === 'fly' || G.mode === 'balloon' || G.mode === 'fall' || G.mode === 'chute' || G.mode === 'hang' || G.mode === 'bunch' ? 90 + Math.min(PL.altitude(), 120) : G.veh ? 80 : 46, c = sun.shadow.camera; if (Math.abs(c.right - far) > far * .12) { c.left = c.bottom = -far; c.right = c.top = far; c.updateProjectionMatrix(); }
-  const q = 2 * c.right / sun.shadow.mapSize.x * 4, f = G.mode === 'title' ? 0 : far * .55, x = look3.x + Math.sin(G.cam.yaw) * f, z = look3.z + Math.cos(G.cam.yaw) * f; sun.target.position.set(Math.round(x / q) * q, look3.y, Math.round(z / q) * q); sun.position.copy(sun.target.position).addScaledVector(SUN, 230); W.sky.position.copy(cam.position);
+  const q = 2 * c.right / sun.shadow.mapSize.x * 4, f = G.mode === 'title' ? 0 : far * .55, x = look3.x + Math.sin(G.cam.yaw) * f, z = look3.z + Math.cos(G.cam.yaw) * f; sun.target.position.set(Math.round(x / q) * q, look3.y, Math.round(z / q) * q); sun.position.copy(sun.target.position).addScaledVector(NI.NT.sun, 230); W.sky.position.copy(cam.position);
 }
 function pointer() { const a = TS.arrow, t = G.target; a.visible = !!t && !G.paused && !GOLF.GF.on; if (!t) return; const h = G.veh?.type === 'truck' ? 5.4 : G.veh === PL.train ? 6 : G.mode === 'fly' ? 4.6 : G.mode === 'sub' ? 5 : G.mode === 'dive' ? 1.7 : G.mode === 'boat' ? (G.veh.type === 'sail' ? 3.4 : 3.2) : 3; a.position.set(G.p.x, G.p.y + h + Math.sin(G.t * 4) * .12, G.p.z); a.scale.setScalar(G.veh?.type === 'truck' || G.mode === 'fly' || G.veh === PL.train ? 2 : 1.2); a.lookAt(t.x, ['fly', 'sub', 'dive', 'climb'].includes(G.mode) && t.y !== undefined ? t.y + (G.mode === 'fly' ? h : 0) : a.position.y, t.z); }
 

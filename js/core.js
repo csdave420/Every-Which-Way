@@ -51,7 +51,7 @@ export function applyLook() {
   amb.color.setRGB(a * .93, a * .92, a * 1.04); amb.intensity = Math.PI; ambBase.copy(amb.color);
   sun.color.setRGB((1 - a) * 1.08, (1 - a) * 1.03, (1 - a) * .92); sun.intensity = Math.PI; sunBase.copy(sun.color);
 }
-export const dark = { value: 0 }, ambBase = new THREE.Color(1, 1, 1); // how far night has fallen
+export const dark = { value: 0 }, dusk = { value: 0 }, ambBase = new THREE.Color(1, 1, 1); // how far night has fallen
 // after dark, windows light up: they are found by their colour, so nothing else has to know about it
 const windows = s => {
   s.uniforms.uDark = dark; s.vertexShader = 'varying vec3 vWn;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
