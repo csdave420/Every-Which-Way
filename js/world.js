@@ -1,6 +1,6 @@
 // The island: heights, roads, railway, town, airfield, mountain, frozen lake, and everything solid in it.
 // Directions: +x east, +z south. A heading of `yaw` faces (sin yaw, cos yaw); its right-hand side is (-cos yaw, sin yaw).
-import { THREE, Builder, PAL, matG, matS as mat, matSDS as matDS, matLayer, snowable, cover, season, sign, clamp, lerp, sstep, rng, dark } from './core.js';
+import { THREE, Builder, PAL, matG, matS as mat, matSDS as matDS, matLayer, snowable, cover, season, sign, clamp, lerp, sstep, rng, dark, dusk } from './core.js';
 
 export const SEA = 2, BASE = 8, HALF = 1600, CELL = 10, N = 321;
 export const MT = { x: 150, z: -1000 }, LAKE = { x: 750, z: -760, r: 130 }, FIELD = { x: 912, z: 335, r: 95 }, STRIP = { x: -900, z: 0, hw: 16, hl: 330 };
@@ -527,7 +527,7 @@ function forest() {
 }
 
 export let sky, sea, clouds; export const grey = { value: 0 }; // how far the sky has clouded over
-const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }); skyM.onBeforeCompile = s => { s.uniforms.uGrey = grey; s.uniforms.uDark = dark; s.fragmentShader = 'uniform float uGrey,uDark;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.94),uGrey);\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.10,.115,.24)+vec3(.012,.016,.05),uDark);'); };
+const skyM = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }); skyM.onBeforeCompile = s => { s.uniforms.uGrey = grey; s.uniforms.uDark = dark; s.uniforms.uDusk = dusk; s.fragmentShader = 'uniform float uGrey,uDark,uDusk;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.94),uGrey);\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.02,.66,.52)+vec3(.10,.02,.02),uDusk*.8);\ndiffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.10,.115,.24)+vec3(.012,.016,.05),uDark);'); };
 function atmosphere() {
   const g = new THREE.SphereGeometry(3000, 24, 16), p = g.attributes.position, c = [], a = new THREE.Color(PAL.haze), b = new THREE.Color(0x8fd0ea), d = new THREE.Color(PAL.sky), t = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const h = p.getY(i) / 3000; t.copy(a).lerp(b, sstep(.0, .16, h)).lerp(d, sstep(.12, .6, h)); c.push(t.r, t.g, t.b); }

@@ -8,6 +8,9 @@
 - `start-server.bat`, which starts it on Windows
 - Text chat for players who are online. Press Enter or tap the speech bubble. Messages show on screen and above the speaker's head.
 - A Mute button for each player in the Together panel
+- Time passes: 20 minutes of day, then 20 minutes of night, with a sunset and a sunrise. Everyone on a server shares the same sky. Settings can still hold it at day or night.
+- A template for the AMP panel, which gets each new version from here when you click Update
+- After an update, the game tells players to refresh the page
 
 ### Fixed
 
