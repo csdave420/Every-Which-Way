@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-### Added
+### Changed
 
-- A Roblox version of the whole game, in the `roblox` folder. It uses the web game's own island, models, colours, character and screens.
+- The README links to the Roblox version, which has its own repository
 
 ## 1.1.1 (2026-12-31)
 
