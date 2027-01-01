@@ -46,12 +46,12 @@ You need to be online, because three.js 0.160.1 and the fonts load from the web.
 
 ### In AMP
 
-These steps use AMP's own **Node.js App Runner**. They follow its template, but haven't been tried on a real AMP panel yet.
+These steps use AMP's own **Node.js App Runner**, and were tried on AMP 2.8 on Ubuntu.
 
-1. Create an instance from **Node.js App Runner**. Note the port AMP gives it.
+1. Create an instance from **Node.js App Runner**, with **After Creation** set to Do Nothing. Note the port AMP gives it.
 2. In its settings, set **App Download Type** to None, **npm Install Type** to None, **App Name** to `server.mjs`, and **App Command Line Arguments** to `--port` and that port, such as `--port 7777`.
 3. Click **Update**, which installs Node.js.
-4. In the file manager, upload the game's files into `node-server/app`, so that `server.mjs` sits directly in that folder.
+4. Open the instance's file manager, which starts in the right folder. Upload the game's files there, so that `index.html` and `server.mjs` sit at the top.
 5. Click **Start**.
 
 ## Where things are
