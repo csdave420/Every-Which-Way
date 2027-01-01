@@ -6,7 +6,7 @@ A cel-shaded 3D open-world game that runs in a web browser. It was called Every 
 
 Play it here: https://claude.ai/artifact/XooXy2CTRcK6WxFUChsA16
 
-There is also a Roblox version, in the [`roblox`](roblox) folder. New work goes into that one.
+There is also a [Roblox version](https://github.com/csdave420/Everything-Alpha-Roblox), which has its own repository. New work goes into that one.
 
 ## What you can do
 
@@ -25,7 +25,7 @@ There is also a Roblox version, in the [`roblox`](roblox) folder. New work goes 
 
 ## Run it on your own computer
 
-There is nothing to build for the web version. The game needs a small web server, because browsers don't load modules straight from a folder.
+There is nothing to build. The game needs a small web server, because browsers don't load modules straight from a folder.
 
 ```
 python3 -m http.server 8000
@@ -57,7 +57,6 @@ You need to be online the first time, because three.js 0.160.1 and the fonts loa
 | `js/sport.js`, `park.js` | Shared sports code, with a file for each sport |
 | `js/fair.js`, `midway.js`, `crew.js`, `counter.js` | Comet Park rides, games and jobs |
 | `js/net.js`, `race.js`, `social.js` | Multiplayer, races and the leaderboard |
-| `roblox` | The Roblox version, with [its own README](roblox/README.md) |
 
 ## Branches
 
