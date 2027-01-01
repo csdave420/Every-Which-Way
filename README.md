@@ -48,13 +48,18 @@ You need to be online, because three.js 0.160.1 and the fonts load from the web.
 
 ### In AMP
 
-These steps use AMP's own **Node.js App Runner**, and were tried on AMP 2.8 on Ubuntu.
+[AMP](https://cubecoders.com/AMP) is a web panel for game servers. This repository has a template for it, for AMP on Linux and on Windows.
 
-1. Create an instance from **Node.js App Runner**, with **After Creation** set to Do Nothing. Note the port AMP gives it.
-2. In its settings, set **App Download Type** to None, **npm Install Type** to None, **App Name** to `server.mjs`, and **App Command Line Arguments** to `--port` and that port, such as `--port 7777`.
-3. Click **Update**, which installs Node.js.
-4. Open the instance's file manager, which starts in the right folder. Upload the game's files there, so that `index.html` and `server.mjs` sit at the top.
-5. Click **Start**.
+1. In AMP, open Configuration > Instance Deployment. Under Configuration Repositories, add `csdave420/Every-Which-Way:main`, then click Fetch Latest.
+2. Create an instance and choose **Everything Alpha**. AMP may list it as "csdave420-alpha / Everything Alpha".
+3. Open the instance, click **Update**, then **Start**. The update downloads the game and Node.js.
+4. Open the address on the instance's Status page, and give it to your friends.
+
+**Update the game:** stop the instance, click Update, then Start. With "Latest version" set in the instance's Updates settings, AMP gets the newest build from here. The leaderboard stays. Anyone who is playing reconnects, and the game tells them to refresh the page.
+
+The console shows who joins and leaves and what they write in the chat. The player limit is in the instance's settings.
+
+**Already running it in AMP's Node.js App Runner?** In its Download settings, set App Download Type to Download URL, and App Download Source to `https://github.com/csdave420/Every-Which-Way/raw/main/builds/latest/EverythingAlpha.zip`. Update then works the same way.
 
 ## Where things are
 
@@ -81,6 +86,9 @@ These steps use AMP's own **Node.js App Runner**, and were tried on AMP 2.8 on U
 | `js/relay.js` | Connects a self-hosted copy to its game server |
 | `js/chat.js` | Text chat |
 | `server.mjs`, `start-server.bat` | The game server, and a Windows file that starts it |
+| `builds` | The game and server as a download. `latest` is the one that AMP gets |
+| `everything-alpha*`, `manifest.json` | The AMP template |
+| `tools/build.sh` | Makes the download for a new version |
 
 ## Branches
 
