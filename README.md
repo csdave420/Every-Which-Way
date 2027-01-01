@@ -48,7 +48,7 @@ You need to be online, because three.js 0.160.1 and the fonts load from the web.
 
 ### In AMP
 
-[AMP](https://cubecoders.com/AMP) is a web panel for game servers. This repository has a template for it, for AMP on Linux and on Windows.
+[AMP](https://cubecoders.com/AMP) is a web panel for game servers. This repository has a template for it, for AMP on Linux and on Windows. It has been installed, updated and restarted in AMP 2.8 on Ubuntu. AMP on Windows has not been tried yet.
 
 1. In AMP, open Configuration > Instance Deployment. Under Configuration Repositories, add `csdave420/Every-Which-Way:main`, then click Fetch Latest.
 2. Create an instance and choose **Everything Alpha**. AMP may list it as "csdave420-alpha / Everything Alpha".
