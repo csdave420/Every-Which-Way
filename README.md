@@ -20,7 +20,7 @@ There is also a [Roblox version](https://github.com/csdave420/Everything-Alpha-R
 - **Drift:** slide a car anywhere, or take on three drift events
 - **Get on:** start with $0, then use jobs, licence tests, skill trees and stores to buy abilities, better models and homes
 - **Look after yourself:** health, stamina, food and an overall Stats screen
-- **Play together:** see friends live, race them on four courses, compare scores, or pass one device around
+- **Play together:** see friends live, chat, race them on four courses, compare scores, or pass one device around
 - **Watch the year turn:** spring blossom, summer, fall leaves and a snowy winter
 
 ## Host it yourself
@@ -31,6 +31,8 @@ There is nothing to build. You need [Node.js](https://nodejs.org) 18 or newer, a
 - **Mac and Linux:** run `node server.mjs`
 
 Then open http://localhost:8000. The server window also shows the address for other players on your network. Each player opens that address, taps the Together button (two people), picks a name and taps **Go online**.
+
+To chat, press Enter or tap the speech bubble. Messages reach everyone who is online, and they also show in the server window, so whoever runs the server can read them. A player can mute another one in the Together panel.
 
 | Option | What it does |
 | --- | --- |
@@ -77,6 +79,7 @@ These steps use AMP's own **Node.js App Runner**, and were tried on AMP 2.8 on U
 | `js/fair.js`, `midway.js`, `crew.js`, `counter.js` | Comet Park rides, games and jobs |
 | `js/net.js`, `race.js`, `social.js` | Multiplayer, races and the leaderboard |
 | `js/relay.js` | Connects a self-hosted copy to its game server |
+| `js/chat.js` | Text chat |
 | `server.mjs`, `start-server.bat` | The game server, and a Windows file that starts it |
 
 ## Branches

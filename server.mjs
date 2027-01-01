@@ -51,8 +51,9 @@ function socket(sock, head, onText, onEnd) {
 }
 
 /* ---------- who is playing ---------- */
-const players = new Map(), KEYS = ['n', 'k', 'm', 'r', 'w', 'b', 'ed', 'e']; let next = 1; // what a player may tell the others; the game checks every value again when it arrives
+const players = new Map(), KEYS = ['n', 'k', 'm', 'r', 'w', 'b', 'ed', 'e', 'tx']; let next = 1; // what a player may tell the others; the game checks every value again when it arrives
 const clean = s => String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} _.'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 14), plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const talk = s => [...s.slice(0, 1000).normalize('NFC').replace(/[\p{Cc}\u200b\u200e\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufeff]/gu, ' ').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, 120).join(''); // one clean line of chat
 const all = (o, but) => { const f = text(o); for (const p of players.values()) if (p !== but) p.S.write(f); };
 const online = () => [...players.values()].filter(p => p.name).length, count = () => `${online()} online`;
 let changed = new Map(); // everyone's latest moves go out together, twenty times a second
@@ -60,6 +61,8 @@ setInterval(() => { if (!changed.size) return; const l = [...changed]; changed =
 setInterval(() => { for (const p of players.values()) { if (!p.S.alive) { p.S.close(1001, 'quiet'); continue; } p.S.alive = false; p.S.write(frame(9, Buffer.alloc(0))); } }, 25000);
 
 function join(req, sock, head) {
+  // A chat line arrives a few times over. Pass it on once, show it here, and drop it if somebody is flooding.
+  const line = d => { const [q, s] = Array.isArray(d.tx) ? d.tx : [], t = Number.isInteger(q) && typeof s === 'string' ? talk(s) : ''; delete d.tx; if (!t || q === me.line) return; me.line = q; const now = Date.now(); me.talk = me.talk.filter(x => now - x < 8000); if (me.talk.length >= 6) return; me.talk.push(now); d.tx = [q, t]; if (me.name) log(`<${me.name}> ${t}`); };
   const key = req.headers['sec-websocket-key'], where = new URL(req.url, 'http://x').pathname; if (!where.endsWith('/play') || !key || req.headers['sec-websocket-version'] !== '13' || !/websocket/i.test(req.headers.upgrade ?? '')) { sock.end('HTTP/1.1 400 Bad Request\r\nconnection: close\r\n\r\n'); return; }
   sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')}\r\n\r\n`);
   let me = null, left = 60, then = Date.now(); const hurry = setTimeout(() => S.close(1002, 'no hello'), 10000);
@@ -68,8 +71,8 @@ function join(req, sock, head) {
     let d; try { d = JSON.parse(t); } catch { return; } if (!plain(d)) return;
     if (!me) { if (d.t !== 'hi' || typeof d.key !== 'string' || d.key.length < 16 || d.key.length > 100) return; clearTimeout(hurry); if (players.size >= MAX) { S.write(text({ t: 'full', max: MAX })); return S.close(1013, 'full'); }
       // The browser keeps its key secret and everyone else sees only this id, so nobody can change your scores.
-      me = { peer: `p${next++}${randomBytes(3).toString('hex')}`, by: createHash('sha256').update('eww:' + d.key).digest('hex').slice(0, 20), d: {}, S, name: '' }; S.write(text({ t: 'you', peer: me.peer, by: me.by, peers: [...players.values()].map(p => ({ peer: p.peer, by: p.by, d: p.d })), scores })); all({ t: 'join', peer: me.peer, by: me.by }); players.set(me.peer, me); return; }
-    if (d.t === 'me' && plain(d.d)) { const ch = changed.get(me.peer) ?? {}; let any = false; for (const k of KEYS) if (Object.hasOwn(d.d, k)) { any = true; ch[k] = d.d[k]; if (d.d[k] === null) delete me.d[k]; else me.d[k] = d.d[k]; } if (!any) return; changed.set(me.peer, ch); const n = clean(me.d.n); if (n !== me.name) { const was = me.name; me.name = n; log(!was ? `${n} joined, ${count()}` : !n ? `${was} went offline, ${count()}` : `${was} is now ${n}`); } return; }
+      me = { peer: `p${next++}${randomBytes(3).toString('hex')}`, by: createHash('sha256').update('eww:' + d.key).digest('hex').slice(0, 20), d: {}, S, name: '', line: -1, talk: [] }; S.write(text({ t: 'you', peer: me.peer, by: me.by, peers: [...players.values()].map(p => ({ peer: p.peer, by: p.by, d: p.d })), scores })); all({ t: 'join', peer: me.peer, by: me.by }); players.set(me.peer, me); return; }
+    if (d.t === 'me' && plain(d.d)) { if (d.d.tx !== null && Object.hasOwn(d.d, 'tx')) line(d.d); const ch = changed.get(me.peer) ?? {}; let any = false; for (const k of KEYS) if (Object.hasOwn(d.d, k)) { any = true; ch[k] = d.d[k]; if (d.d[k] === null) delete me.d[k]; else me.d[k] = d.d[k]; } if (!any) return; changed.set(me.peer, ch); const n = clean(me.d.n); if (n !== me.name) { const was = me.name; me.name = n; log(!was ? `${n} joined, ${count()}` : !n ? `${was} went offline, ${count()}` : `${was} is now ${n}`); } return; }
     if (d.t === 'score') { const row = d.d === null ? null : tidy(d.d); if (d.d !== null && !row) return; if (row) { delete scores[me.by]; scores[me.by] = row; for (const k of Object.keys(scores).slice(0, -300)) { delete scores[k]; all({ t: 'score', id: k, d: null }); } } else delete scores[me.by]; keep(); all({ t: 'score', id: me.by, d: row }); }
   }, () => { clearTimeout(hurry); if (!me) return; players.delete(me.peer); changed.delete(me.peer); all({ t: 'left', peer: me.peer }); if (me.name) log(`${me.name} left, ${count()}`); });
 }

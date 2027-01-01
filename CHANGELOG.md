@@ -6,11 +6,15 @@
 
 - A game server, `server.mjs`, for hosting the game yourself. It serves the game, connects the players and keeps the shared leaderboard.
 - `start-server.bat`, which starts it on Windows
+- Text chat for players who are online. Press Enter or tap the speech bubble. Messages show on screen and above the speaker's head.
+- A Mute button for each player in the Together panel
 
 ### Fixed
 
 - Multiplayer now works on a self-hosted copy. Before, it only worked on claude.ai.
 - A self-hosted copy without the game server now says why friends can't join, and has a Try again button
+- Taps in the Together panel no longer get lost while it refreshes
+- On phones, the archery target no longer covers the Settings button
 
 ### Changed
 

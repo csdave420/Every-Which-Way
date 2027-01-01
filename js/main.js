@@ -44,6 +44,7 @@ import './driftui.js';
 import * as NW from './net.js';
 import * as RC from './race.js';
 import './social.js';
+import './chat.js';
 const { wisps, blow, weather, windAt } = WIND;
 const { G, save, scene, vehicles, first, put, reset } = PL, $ = q => document.querySelector(q);
 
