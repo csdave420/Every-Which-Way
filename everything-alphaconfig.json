@@ -1,0 +1,52 @@
+[
+    {
+        "DisplayName": "Player Limit",
+        "Category": "Everything Alpha:stadia_controller",
+        "Subcategory": "Server:dns:1",
+        "Description": "Sets the maximum number of players that may connect to the server at one time",
+        "Keywords": "maximum,players,limit",
+        "FieldName": "$MaxUsers",
+        "InputType": "number",
+        "MinValue": "1",
+        "MaxValue": "100",
+        "IsFlagArgument": false,
+        "ParamFieldName": "players",
+        "IncludeInCommandLine": true,
+        "DefaultValue": "32",
+        "Placeholder": "32",
+        "Suffix": "players",
+        "EnumValues": {}
+    },
+    {
+        "DisplayName": "Game Version",
+        "Category": "Updates",
+        "Subcategory": "Game Updates:build:-1",
+        "Description": "Sets the version to install. If \"Specific version\" is selected, set the version under Specific Game Version Number. Update the server after changing this setting",
+        "Keywords": "game,version,latest,specific",
+        "FieldName": "GameStream",
+        "InputType": "enum",
+        "IsFlagArgument": false,
+        "ParamFieldName": "GameStream",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "latest",
+        "EnumValues": {
+            "latest": "Latest version (default)",
+            "specificversion": "Specific version"
+        }
+    },
+    {
+        "DisplayName": "Specific Game Version Number",
+        "Category": "Updates",
+        "Subcategory": "Game Updates:build:-1",
+        "Description": "Sets the [version](https://github.com/csdave420/Every-Which-Way/tree/main/builds) to install if \"Specific version\" is selected under Game Version. Update the server after changing this setting",
+        "Keywords": "game,specific,version",
+        "FieldName": "SpecificGameVersion",
+        "InputType": "text",
+        "IsFlagArgument": false,
+        "ParamFieldName": "SpecificGameVersion",
+        "IncludeInCommandLine": false,
+        "DefaultValue": "",
+        "Placeholder": "1.2.0",
+        "EnumValues": {}
+    }
+]
